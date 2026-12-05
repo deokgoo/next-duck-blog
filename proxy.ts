@@ -15,11 +15,30 @@ const GEO_LOCALE_MAP: Record<string, SupportedLocale> = {
   JP: 'jp',
 };
 
+// 크롤러 감지 — hreflang 인덱싱 preservation을 위해 redirect 생략.
+// Googlebot 등 검색엔진 크롤러는 원문(한국어) URL을 그대로 크롤링해야 한다.
+const CRAWLER_RE =
+  /googlebot|bingbot|slurp|duckduckbot|baiduspider|yandex|naver|bingpreview|adsbot|mediapartners|lighthouse|headless|crawler|spider|\bbot\b/i;
+
+// redirect 대상 경로(한국어 원본 라우트)만 판별.
+// locale 라우트(/en, /jp)와 그 하위는 절대 다시 redirect하지 않는다.
+function isRedirectablePath(pathname: string): boolean {
+  if (pathname === '/') return true;
+  if (pathname === '/blog' || pathname.startsWith('/blog/')) return true;
+  return ['/about', '/projects', '/architecture', '/privacy-policies', '/search'].includes(
+    pathname
+  );
+}
+
 export default function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 루트(/) 접근 시에만 동작
-  if (pathname !== '/') return NextResponse.next();
+  // 대상 경로가 아니면 통과
+  if (!isRedirectablePath(pathname)) return NextResponse.next();
+
+  // 크롤러는 통과 — hreflang/원문 인덱싱 보존
+  const userAgent = request.headers.get('user-agent') || '';
+  if (CRAWLER_RE.test(userAgent)) return NextResponse.next();
 
   // Vercel이 주입하는 geo 헤더 (로컬 dev에서는 없음)
   const country = request.headers.get('x-vercel-ip-country');
@@ -32,9 +51,14 @@ export default function proxy(request: NextRequest) {
   const acceptLanguage = request.headers.get('accept-language') || '';
   if (acceptLanguage.toLowerCase().includes('ko')) return NextResponse.next();
 
-  return NextResponse.redirect(new URL(`/${targetLocale}`, request.url));
+  // 경로 보존 redirect: /blog/xxx → /{locale}/blog/xxx, /about → /{locale}/about
+  // 번역이 없는 경우 post page에서 한국어 원본으로 fallback redirect된다.
+  const target = new URL(`/${targetLocale}${pathname === '/' ? '' : pathname}`, request.url);
+  target.search = request.nextUrl.search;
+  return NextResponse.redirect(target);
 }
 
 export const config = {
-  matcher: ['/'],
+  // 모든 경로 대상 (정적 파일/next 내부는 제외). 경로별 세부는 isRedirectablePath에서 판별.
+  matcher: ['/((?!api|_next|.*\\..*).*)'],
 };
