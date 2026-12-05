@@ -8,7 +8,7 @@
 ## 1. 프로젝트 개요
 
 - **프레임워크**: Next.js 13 (App Router) + TypeScript 5.1.3
-- **배포**: Vercel (main 브랜치 자동 배포) → https://duck-blog.vercel.app
+- **배포**: Vercel (main 브랜치 자동 배포) → https://duckblog.dev
 - **디자인 시스템**: **Vercel Minimal** (ink / accent / line / shadow-as-border)
 - **콘텐츠**: Firestore(포스트) + 로컬 MDX(about 등)
 - **로케일**: ko(기본) / en / jp
