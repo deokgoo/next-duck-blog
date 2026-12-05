@@ -17,7 +17,7 @@ import PostBanner from '@/layouts/PostBanner';
 import PostModern from '@/layouts/PostModern';
 import { Metadata } from 'next';
 import siteMetadata from '@/data/siteMetadata';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkSmartypants from 'remark-smartypants';
@@ -136,7 +136,10 @@ export async function LocalePostPage({
   if (!postItem || postItem.status === 'deleted') return notFound();
 
   const localizedPost = resolvePostForLocale(postItem, locale);
-  if (!localizedPost) return notFound();
+  if (!localizedPost) {
+    // 번역이 없으면 한국어 원본으로 fallback (307 — SEO 안전)
+    redirect(`/blog/${category}/${slug}`);
+  }
 
   const allPosts = (await getAllPosts())
     .filter(isPostPublishedAndReady)
