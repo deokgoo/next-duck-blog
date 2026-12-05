@@ -2,7 +2,14 @@
 
 > 이 문서는 `duckblog.dev` 커스텀 도메인 연결 작업의 **진행 상태 전체 기록**이다.
 > 어떤 세션에서든 이 파일만 읽으면 작업을 이어받을 수 있다.
-> 마지막 업데이트: 2026-12-05
+> 마지막 업데이트: 2026-12-05 (Vercel 도메인 등록 차단 상태 기록)
+
+**현재 상태 요약 (2026-12-05):**
+- ✅ Porkbun NS 위임 완료 (`ns1/ns2.vercel-dns.com`, RDAP 확인)
+- ✅ 리포지토리 URL 교체 + 이 문서 커밋: `0f3eccc` (브랜치 `feat/add-study-category`)
+- ⛔ **차단**: Vercel에서 `duckblog.dev` 추가 시 `"The domain duckblog.dev already exists for a different owner"` 오류 (UI/API 모두 동일, 계정 스코프 도메인 목록은 비어 있음, claim 플로우도 404로 미동작)
+- **해결 경로**: Vercel troubleshooting 문서 기준 → 팀 Domains 대시보드(`https://vercel.com/deokgoos-projects/~/domains`)의 **Connect External**로 `_vercel` TXT 레코드 발급 → Porkbun에 추가 → 소유권 검증 → 프로젝트에서 사용 가능. UI에 없으면 Vercel Agent 챗으로 human support 케이스escalation.
+- ⚠️ ego-browser TaskSpace 2가 **사용자 컨트롤 상태** — 브라우저에서 사용자가 직접 제어 중. 이어할 때는 `takeOverTaskSpace(2)`로 재인계받아야 함.
 
 ---
 
@@ -28,7 +35,7 @@
 | `data/siteMetadata.js` | 변경 없음 — `siteUrl`은 env를 읽고 폴백(`your-blog.vercel.app`)은 플레이스홀더라 그대로 |
 | `.env.local.example` | 변경 없음 — 플레이스홀더라서 그대로 |
 
-> ⚠️ 위 4개 파일의 URL 교체분은 **미커밋**일 수 있음. 커밋 전 `git status` 확인.
+> ✅ 위 URL 교체분 + `docs/DOMAIN_SETUP.md`는 커밋 `0f3eccc`에 포함됨 (2026-12-05).
 
 ### 비관련 미커밋 (2026-10 세션, PROJECT_NOTES §7 참고)
 디자인 토큰 관련 변경분(tailwind.config.js, layouts, Card 등)이 쌓여 있을 수 있음 — 커밋 시 구분해서 처리.
@@ -44,13 +51,21 @@
   - RDAP(`https://rdap.org/domain/duckblog.dev`) nameservers = `ns1/ns2.vercel-dns.com`, last changed 2026-12-05 00:23 UTC
 - Porkbun UI 작업 노트: NS 편집 다이얼로그는 jQuery 기반, `#nsDrawerButtons` span이 `display:none`이라
   버튼 클릭 불가 → `page.evaluate`에서 전역 `nsDrawerSubmit()` 직접 호출로 저장
-- egо-browser TaskSpace id=1 (Page p1)은 아직 열려 있음 — 후속 브라우저 작업 재사용 가능
+- egо-browser TaskSpace id=2 (Page p1)가 열려 있음 — 단, 현재 **사용자 컨트롤 상태**(브라우저에서 사용자 직접 제어)
 - 전파 확인: `dig NS duckblog.dev` (로컬 DNS 캐시 잔존 가능, 최대 48시간)
 
-### [ ] 2. Vercel — 도메인 등록 (사용자)
-- Dashboard → 프로젝트 → Settings → **Domains → Add** `duckblog.dev`
-- NS 전파되면 상태 **Active** (TLS 인증서는 Vercel이 자동 발급)
-- `www` 서브도메인은 미결정 — 필요하면 여기서 같이 Add
+### [⛔] 2. Vercel — 도메인 등록 (차단: "different owner" 오류)
+- 시도: `https://vercel.com/deokgoos-projects/duck-blog/settings/domains`에서 Add →
+  `"The domain duckblog.dev already exists for a different owner"` / `"Couldn't add 1 domain"`
+- API 확인 결과: POST `/api/domains` → 409 `domain_already_exists`, POST `/api/projects/duck-blog/domains` → 400 `invalid_domain`,
+  계정에등록된 도메인 목록은 비어 있음(`{"domains":[]}`), `GET /api/domains/duckblog.dev` → 404, claim/verify 라우트 전부 404
+- 레지스트리(RDAP)상 이번 달 신규 등록본이며 이전 이력 없음 → Vercel 측 오류로 판단
+- **다음 시도 순서**:
+  1. `https://vercel.com/deokgoos-projects/~/domains` → **Connect External** → `_vercel` TXT 레코드 확인
+  2. Porkbun DNS에 TXT 추가 → Vercel에서 소유권 검증
+  3. 프로젝트 Settings → Domains에서 `duckblog.dev` 재시도 (NS가 Vercel DNS를 이미 가리키므로 자동 검증 + TLS 발급 기대)
+  4. UI에 Connect External이 없으면 Vercel Agent 챗( Support → New Case)에서 human 케이스 생성 요청
+- `www`는 미결정 — 이번엔 **apex만** 진행 (사용자 결정)
 
 ### [ ] 3. Vercel — 도메인 우선순위 (사용자)
 - Domains 목록에서 `duckblog.dev`를 `duck-blog.vercel.app` **위로** 드래그
