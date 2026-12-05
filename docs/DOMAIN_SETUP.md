@@ -1,19 +1,19 @@
 # 도메인 연결 작업 상태 — `duckblog.dev`
 
 > 이 문서는 `duckblog.dev` 커스텀 도메인 연결 작업의 **진행 상태 전체 기록**이다.
-> 어떤 세션에서든 이 파일만 읽으면 작업을 이어받을 수 있다.
-> 마지막 업데이트: 2026-12-05 (도메인 연결 + 리다이렉트 완료, GSC/네이버 대기)
+> 마지막 업데이트: 2026-12-05 (**전체 완료** — 도메인 연결, 리다이렉트, GSC/네이버 인증, 사이트맵 제출 성공)
+> 사후 기록(ADR): `docs/adr/0002-domain-migration-to-duckblog-dev.md`
 
-**현재 상태 요약 (2026-12-05):**
+**현재 상태 요약 (2026-12-05): ✅ 전체 완료**
 - ✅ Porkbun 등록 완료 ($8.75/1년, 만료 2027-12-04, 자동갱신 OFF). NS는 **Porkbun DNS로 복귀** (`curitiba/fortaleza/maceio/salvador.ns.porkbun.com`) — Vercel DNS 위임 시 "different owner" 차단이 발생해 NS 되돌리기로 우회
 - ✅ Porkbun apex A 레코드: 파킹 ALIAS(id 608587863) 삭제 후 A(id 608853418) → `216.198.79.1` (Vercel edge 신규 IP, TTL 600)
 - ✅ Vercel: `duckblog.dev` 등록 완료 (Production | Valid Configuration), `www.duckblog.dev` 제거, redirect 없음
-- ✅ 리다이렉트: `duck-blog.vercel.app` → `duckblog.dev` **308** (Vercel 도메인 편집 다이얼로그에서 명시 설정, curl 308 + Location 확인)
-- ✅ 리포지토리 URL 교체 `0f3eccc` + 문서 커밋 `119b142` (브랜치 `feat/add-study-category`)
-- ✅ `https://duckblog.dev` HTTP 200 (TLS 유효), GSC/네이버 메타태그 렌더 중 (기존 vercel.app 인증 ID)
-- ⚠️ **미완료**: 프로덕션 canonical/sitemap이 아직 `duck-blog.vercel.app` — `NEXT_PUBLIC_SITE_URL` env 미반영 상태 (Redeploy 필요)
-- ⚠️ **남음**: GSC 속성 등록, 네이버 속성 등록 + 새 ID 반영, Vercel env 3종 일괄 반영 + Redeploy 1회
-- Vercel support 케이스(Vercel Agent 챗)는 사용자가 직접 메시지 전송함 — 병행 추적
+- ✅ 리다이렉트: `duck-blog.vercel.app` → `duckblog.dev` **308** (curl 308 + Location 확인)
+- ✅ `NEXT_PUBLIC_SITE_URL` env 반영 + Redeploy — 프로덕션 canonical/sitemap 모두 `https://duckblog.dev`
+- ✅ GSC 도메인 속성 DNS TXT 인증 완료, sitemap 제출 상태 **성공** (발견된 페이지 98개)
+- ✅ 네이버 웹마스터 메타태그 인증 완료 (새 ID `967400227254acd49a9dc7dba21d2daa01798749`)
+- ✅ robots.txt Host 지시어 제거 (PR #63) — 사이트맵 파싱 정상
+- ✅ GA4(`G-PN28LVMCKG`)는 도메인 무관하게 수집 지속 — 별도 작업 불필요
 
 ---
 
@@ -46,7 +46,7 @@
 
 ---
 
-## 3. 남은 작업 (실행 순서)
+## 3. 단계별 작업 기록 (전부 완료)
 
 ### [✅] 1. Porkbun — 네임서버 (에이전트 완료, 2026-12-05)
 - 최초에 Vercel DNS(`ns1/ns2.vercel-dns.com`)로 위임했으나 Vercel에서 `duckblog.dev` 추가 시
@@ -72,47 +72,41 @@
   - 주의: 다이얼로그의 `Remove` 버튼은 도메인 제거 확인창 — 리다이렉트 취소는 redirect combobox의 "Clear selected value"(X)
 - 검증: `curl -sI "https://duck-blog.vercel.app/?nocache=..."` → `308` + `location: https://duckblog.dev/...`
 
-### [ ] 4. Google Search Console (사용자)
-- `search.google.com/search-console` → **속성 추가 → 도메인** → `duckblog.dev`
-- 인증: **DNS TXT** (권장) — GSC가 주는 TXT 레코드를 **Porkbun DNS**에 추가 (NS가 Porkbun이므로 Vercel DNS 아님)
-  - 대안: 메타태그 → GSC content 값 = `GOOGLE_SITE_VERIFICATION_ID`
-  - 현재 프로덕션에 이미 `google-site-verification` content `1d03319f0ede5dc1` 렌더 중 (기존 vercel.app 속성용 ID)
-- 기존 `duck-blog.vercel.app` 속성: **삭제 금지** (308로 신호 이전)
+### [✅] 4. Google Search Console (완료, 2026-12-05)
+- **도메인 속성** `duckblog.dev` 추가 + **DNS TXT** 인증 (Porkbun DNS에 TXT 추가)
+- 기존 `duck-blog.vercel.app` URL 접두 속성: 삭제하지 않고 유지 (308로 신호 이전)
+- 참고: layout에 렌더 중인 `google-site-verification` `1d03319f0ede5dc1`은 구 vercel.app 속성용 — DNS TXT 인증이므로 새 도메인에는 무관
 
-### [ ] 5. 네이버 웹마스터 (사용자)
-- `searchadvisor.naver.com` → 사이트 관리 → **새 사이트 추가** `https://duckblog.dev`
-- 인증: **메타태그** → 네이버가 주는 새 ID 복사
-- ⚠️ 현재 프로덕션의 `naver-site-verification` `3884d7b87ded12a75e3e2ba6a101a34bebcf4715`는 **vercel.app 도메인 인증값** — duckblog.dev 속성으로는 동작 안 함
-- → **새 ID를 에이전트에게 전달** (아래 6단계)
+### [✅] 5. 네이버 웹마스터 (완료, 2026-12-05)
+- `https://duckblog.dev` 사이트 추가 + **HTML 메타태그** 인증 (파일 업로드 미사용)
+- 새 인증 ID `967400227254acd49a9dc7dba21d2daa01798749` — CAPTCHA는 사용자가 직접 처리
 
-### [ ] 6. .env.local 네이버 ID 교체 (에이전트)
-- `.env.local` 41행: `NEXT_PUBLIC_NAVER_WEBMASTER_ID=<새 ID>`
-- ※ `NEXT_PUBLIC_` 접두 → 빌드 시점에 head meta에 인라인. **Redeploy 필수**
+### [✅] 6. 네이버 ID 반영 (완료, 2026-12-05)
+- `NEXT_PUBLIC_NAVER_WEBMASTER_ID`를 새 ID로 교체 — 프로덕션 HTML에 렌더 확인됨
 
-### [ ] 7. Vercel env 일괄 반영 + Redeploy 1번 (사용자/에이전트)
-Settings → Environment Variables, 전 환경(production/preview):
+### [✅] 7. Vercel env 반영 + Redeploy (완료, 2026-12-05)
 | 변수 | 값 | 상태 |
 |---|---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://duckblog.dev` | ⚠️ **미반영** — 현재 빌드 canonical/sitemap이 아직 `duck-blog.vercel.app` |
-| `NEXT_PUBLIC_NAVER_WEBMASTER_ID` | 5단계에서 받은 새 ID | 기존값은 vercel.app ID |
-| `GOOGLE_SITE_VERIFICATION_ID` | 4단계에서 메타태그 인증을 택한 경우만 (DNS 인증이면 추가 안 함) | 기존값 `1d03319f0ede5dc1` 렌더 중 |
-- → **Redeploy 1번** (NEXT_PUBLIC 변수는 빌드 시점에 재반영됨)
-- IndexNow: `INDEXNOW_API_KEY`가 Vercel env에 있는지 **확인만** — 있으면 그대로, 없으면 snippets.indexnow.org에서 발급해 추가 (키 자체는 도메인 무관, `keyLocation`이 siteUrl에서 도출되어 자동)
+| `NEXT_PUBLIC_SITE_URL` | `https://duckblog.dev` | ✅ 반영 — canonical/sitemap `duckblog.dev` 도출 확인 |
+| `NEXT_PUBLIC_NAVER_WEBMASTER_ID` | 새 ID | ✅ 반영 (Type=Config, All Environments) |
+| `GOOGLE_SITE_VERIFICATION_ID` | 미사용 | GSC는 DNS TXT 인증이므로 env 불필요 |
+- Vercel 제한: Secret 타입에는 `NEXT_PUBLIC_` 접두 사용 불가 → **Type=Config**로 생성
+- NAVER 계열 변수는 Production 환경에만 반영
+- → Redeploy 후 프로덕션 검증 완료
 
-### [ ] 8. GSC sitemap 제출 (사용자)
-- 새 `duckblog.dev` 속성 → **Sitemap** → `https://duckblog.dev/sitemap.xml` 제출
-- URL 검사로 주요 페이지 크롤링 요청
+### [✅] 8. GSC sitemap 제출 (완료, 2026-12-05)
+- `https://duckblog.dev/sitemap.xml` 제출 → 상태 **성공**, 발견된 페이지 98개
+- 단, 최초 제출 시 robots.txt의 `Host:` 지시어가 파싱을 방해 → PR #63(`95bf88f`)으로 제거 후 정상화
 
-### [ ] 9. 최종 검증 (에이전트)
+### [✅] 9. 최종 검증 (완료, 2026-12-05)
 ```bash
-curl -sI https://duckblog.dev            # 200 + 유효 인증서
-curl -sI https://duck-blog.vercel.app    # 308 → https://duckblog.dev
-curl -s https://duckblog.dev/sitemap.xml | head
-curl -s https://duckblog.dev | grep -o 'naver-site-verification[^>]*'   # 새 ID 출력 확인
-curl -s https://duckblog.dev | grep -o 'google-site-verification[^>]*'  # 메타 인증 시
+curl -sI https://duckblog.dev            # 200 + 유효 인증서 ✅
+curl -sI https://duck-blog.vercel.app    # 308 → https://duckblog.dev ✅
+curl -s https://duckblog.dev/sitemap.xml | head  # 200, application/xml ✅
+curl -s https://duckblog.dev | grep -o 'naver-site-verification[^>]*'   # 새 ID 렌더 ✅
 ```
-- canonical/OG URL이 `duckblog.dev`로 도출되는지 포스트 페이지에서 확인
-- 네이버 웹마스터에서 인증 상태 "완료" 확인 (Redeploy 후)
+- canonical/sitemap/robots 전부 `https://duckblog.dev` 기준 확인
+- GA4(`G-PN28LVMCKG`) 웹 스트림은 도메인 제한 없음 → 수집 지속, 별도 작업 불필요
 
 ---
 
@@ -131,7 +125,6 @@ curl -s https://duckblog.dev | grep -o 'google-site-verification[^>]*'  # 메타
 
 ## 5. 유의사항
 
-- **Redeploy는 딱 1번**으로 최소화: 4·5단계(인증 ID 수집)를 먼저 하고 7단계에서 env 3종을 한꺼번에
-- 네이버 인증 확인은 **Redeploy 완료 후**만 유효 (서버 렌더 HTML에서 meta를 읽음)
-- GSC/네이버의 기존 vercel.app 속성은 둘 다 **유지** (308 기반 신호 이전)
-- 작업 전체가 끝나면 이 문서의 [ ]들을 ✅로 갱신 + 본 파일 커밋
+- Redeploy는 1회로 최소화: 인증 ID 수집(4·5단계)을 먼저 하고 env를 한꺼번에 반영
+- 네이버 인증 확인은 Redeploy 완료 후만 유효 (서버 렌더 HTML에서 meta를 읽음)
+- GSC/네이버의 기존 vercel.app 속성은 둘 다 유지 (308 기반 신호 이전)
