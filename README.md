@@ -2,7 +2,7 @@
 
 웹 개발, 프론트엔드, React, JavaScript에 관한 실무 경험과 기술 인사이트를 공유하는 개발 블로그입니다.
 
-- **사이트:** [https://duck-blog.vercel.app](https://duck-blog.vercel.app)
+- **사이트:** [https://duckblog.dev](https://duckblog.dev)
 - **저자:** deokgoo
 - **다국어:** ko(기본) / en / jp
 
@@ -98,7 +98,7 @@ pnpm draft:apply      # 초고 적용
 
 - [SEO 설정 문서](docs/SEO.md)
 - [캐싱 전략 문서](docs/caching-strategy.md)
-- [아키텍처 페이지](https://duck-blog.vercel.app/architecture) — 사이트 설계 종합 문서
+- [아키텍처 페이지](https://duckblog.dev/architecture) — 사이트 설계 종합 문서
 
 ## 라이선스
 

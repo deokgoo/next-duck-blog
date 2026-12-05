@@ -109,7 +109,7 @@ Next.js 16의 Metadata API는 `jsonLd`를 지원하지 않으므로(og/twitter�
 
 ## 참고
 
-- live: https://duck-blog.vercel.app
+- live: https://duckblog.dev
 - Next 16 metadata: https://nextjs.org/docs/app/api-reference/file-conventions/metadata
 - IndexNow: https://snippets.indexnow.org/
 - GSC: https://search.google.com/search-console
