@@ -92,7 +92,8 @@ module.exports = withBundleAnalyzer({
     ],
   },
   async redirects() {
-    return loadSlugRedirects();
+    // Next.js 16+는 redirect별 permanent 필드를 필수로 요구한다 (308)
+    return loadSlugRedirects().map((r) => ({ ...r, permanent: true }));
   },
   async rewrites() {
     return [
