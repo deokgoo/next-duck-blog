@@ -1,0 +1,86 @@
+[
+  {
+    "source": "/blog/web/js/lazy-search",
+    "destination": "/blog/web/lazy-search"
+  },
+  {
+    "source": "/blog/web/web/safari-reload-issue",
+    "destination": "/blog/web/safari-reload-issue"
+  },
+  {
+    "source": "/blog/web/web/what-is-yarn-berry",
+    "destination": "/blog/web/what-is-yarn-berry"
+  },
+  {
+    "source": "/blog/career/daily/2025-year-retrospective",
+    "destination": "/blog/career/2025-year-retrospective"
+  },
+  {
+    "source": "/blog/web/web/realistic-seo-optimization",
+    "destination": "/blog/web/realistic-seo-optimization"
+  },
+  {
+    "source": "/blog/web/web/image-upload-web-worker",
+    "destination": "/blog/web/image-upload-web-worker"
+  },
+  {
+    "source": "/blog/web/web/virtualized-rendering",
+    "destination": "/blog/web/virtualized-rendering"
+  },
+  {
+    "source": "/blog/web/web/what-is-canonical-meta-tag",
+    "destination": "/blog/web/what-is-canonical-meta-tag"
+  },
+  {
+    "source": "/blog/web/web/service-worker-guide",
+    "destination": "/blog/web/service-worker-guide"
+  },
+  {
+    "source": "/blog/web/nextjs/script-strategy",
+    "destination": "/blog/web/script-strategy"
+  },
+  {
+    "source": "/blog/architecture/web/http2-practical-guide-part2",
+    "destination": "/blog/architecture/http2-practical-guide-part2"
+  },
+  {
+    "source": "/blog/web/web/solid-principles-for-frontend-developers",
+    "destination": "/blog/web/solid-principles-for-frontend-developers"
+  },
+  {
+    "source": "/blog/web/web/why-fetch-and-axios",
+    "destination": "/blog/web/why-fetch-and-axios"
+  },
+  {
+    "source": "/blog/web/web/understand-hls",
+    "destination": "/blog/web/understand-hls"
+  },
+  {
+    "source": "/blog/architecture/web/http2-inspection-guide",
+    "destination": "/blog/architecture/http2-inspection-guide"
+  },
+  {
+    "source": "/blog/web/web/npm-ci-do-how-about-yarn",
+    "destination": "/blog/web/npm-ci-do-how-about-yarn"
+  },
+  {
+    "source": "/blog/web/web/repaint-reflow",
+    "destination": "/blog/web/repaint-reflow"
+  },
+  {
+    "source": "/blog/web/web/lit-web-components-in-production-revised",
+    "destination": "/blog/web/lit-web-components-in-production-revised"
+  },
+  {
+    "source": "/blog/career/daily/retrospective-2022-developer",
+    "destination": "/blog/career/retrospective-2022-developer"
+  },
+  {
+    "source": "/blog/web/web/what-is-cors",
+    "destination": "/blog/web/what-is-cors"
+  },
+  {
+    "source": "/blog/web/web/why-webpack-is-slow-and-why-new-bundlers-are-fast",
+    "destination": "/blog/web/why-webpack-is-slow-and-why-new-bundlers-are-fast"
+  }
+]

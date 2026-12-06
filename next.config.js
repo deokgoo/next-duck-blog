@@ -54,6 +54,18 @@ const securityHeaders = [
   },
 ];
 
+// 구형 슬러그 중복 정리: 구형 URL → 신규 URL 308 리다이렉트 매핑
+// scripts/fix-slug-duplicates.mjs가 생성한 data/slug-redirects.json을 읽어 사용
+function loadSlugRedirects() {
+  try {
+    return JSON.parse(
+      fs.readFileSync(path.join(__dirname, 'data', 'slug-redirects.json'), 'utf8')
+    );
+  } catch {
+    return [];
+  }
+}
+
 module.exports = withBundleAnalyzer({
   reactStrictMode: true,
   pageExtensions: ['ts', 'tsx', 'js', 'jsx', 'md', 'mdx'],
@@ -78,6 +90,9 @@ module.exports = withBundleAnalyzer({
       { protocol: 'https', hostname: 'storage.googleapis.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
     ],
+  },
+  async redirects() {
+    return loadSlugRedirects();
   },
   async rewrites() {
     return [
