@@ -1,6 +1,7 @@
 import siteMetadata from '@/data/siteMetadata';
 import { getAllPosts, isPostPublishedAndReady } from '@/lib/firestore';
 import { MetadataRoute } from 'next';
+import { blogIndexHreflang } from './seo';
 
 export const revalidate = 3600; // 1시간 캐시 (IndexNow 알림과 연동하여 최신 콘텐츠 반영)
 
@@ -15,6 +16,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     lastModified: new Date().toISOString().split('T')[0],
     changeFrequency: 'daily' as const,
     priority: 1.0,
+    // ko 블로그 인덱스도 en/jp 인덱스와 hreflang 상호 연결
+    ...(route === 'blog' && { alternates: { languages: blogIndexHreflang() } }),
   }));
 
   // 5대 핵심 엔지니어링 카테고리 허브 페이지 (우선순위 0.9)
@@ -63,6 +66,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       }
     );
   }
+
+  // EN/JP 블로그 인덱스 허브 — ko 인덱스와 hreflang으로 상호 연결
+  const localeIndexRoutes: MetadataRoute.Sitemap = [
+    {
+      url: `${siteUrl}/en/blog`,
+      lastModified: new Date().toISOString().split('T')[0],
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+      alternates: { languages: blogIndexHreflang() },
+    },
+    {
+      url: `${siteUrl}/jp/blog`,
+      lastModified: new Date().toISOString().split('T')[0],
+      changeFrequency: 'weekly' as const,
+      priority: 0.8,
+      alternates: { languages: blogIndexHreflang() },
+    },
+  ];
 
   // EN/JP 홈 페이지 — 홈 3개 언어는 hreflang으로 연결
   const homeHreflang = {
@@ -156,6 +177,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     ...routes,
     ...categoryRoutes,
+    ...localeIndexRoutes,
     ...localeRoutes,
     ...localeCategoryRoutes,
     ...blogRoutes,

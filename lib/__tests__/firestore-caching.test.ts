@@ -163,7 +163,7 @@ describe('Bug Condition Exploration: Firebase Duplicate Query Detection', () => 
     const path = await import('path');
 
     const blogPages = [
-      'app/(site)/blog/page.tsx',
+      'app/(ko)/(site)/blog/page.tsx',
     ];
 
     for (const pagePath of blogPages) {
