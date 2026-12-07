@@ -75,6 +75,128 @@ function MermaidDiagram({ chart, caption }: { chart: string; caption?: string })
   );
 }
 
+const LINE_PALETTE = ['#2563eb', '#dc2626', '#16a34a', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+
+/**
+ * chart.js 그래프 — 라이브러리는 이 컴포넌트가 실제로 마운트될 때만
+ * 동적 import로 로드한다(스펙에 Chart가 없는 아티팩트는 로딩 비용 0).
+ */
+function ChartView({
+  type,
+  labels,
+  series,
+  horizontal,
+  colorByValue,
+  ySuffix,
+  height,
+  caption,
+}: {
+  type: 'line' | 'bar';
+  labels: string[];
+  series: { label: string; data: number[]; color?: string }[];
+  horizontal?: boolean;
+  colorByValue?: boolean;
+  ySuffix?: string;
+  height?: number;
+  caption?: string;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let chart: { destroy(): void } | null = null;
+    let cancelled = false;
+    (async () => {
+      try {
+        const ChartJS = (await import('chart.js/auto')).default;
+        if (cancelled || !canvasRef.current) return;
+        const dark =
+          document.documentElement.classList.contains('dark') ||
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const tickColor = dark ? '#9ca3af' : '#6b7280';
+        const gridColor = dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)';
+        const datasets = series.map((s, i) => {
+          const color = s.color ?? LINE_PALETTE[i % LINE_PALETTE.length];
+          if (type === 'bar' && colorByValue && series.length === 1) {
+            return {
+              label: s.label,
+              data: s.data,
+              backgroundColor: s.data.map((v) => (v >= 0 ? '#16a34a' : '#dc2626')),
+              borderRadius: 3,
+              barPercentage: 0.75,
+            };
+          }
+          return {
+            label: s.label,
+            data: s.data,
+            borderColor: color,
+            backgroundColor: type === 'bar' ? color : color,
+            tension: 0.3,
+            pointRadius: labels.length > 60 ? 0 : 2,
+            borderWidth: 2,
+            fill: false,
+            barPercentage: 0.75,
+          };
+        });
+        chart = new ChartJS(canvasRef.current, {
+          type,
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: type === 'bar' && horizontal ? 'y' : 'x',
+            plugins: {
+              legend: {
+                display: series.length > 1,
+                labels: { color: tickColor, boxWidth: 10, font: { size: 10 } },
+              },
+            },
+            scales: {
+              x: {
+                ticks: { color: tickColor, maxTicksLimit: 8, font: { size: 10 } },
+                grid: { color: gridColor },
+              },
+              y: {
+                ticks: {
+                  color: tickColor,
+                  font: { size: 10 },
+                  callback(value) {
+                    // 가로 막대(indexAxis: 'y')에서는 y가 카테고리 축이므로
+                    // 라벨(종목명)을 그대로 쓰고, 수치 축에만 접미사를 붙인다.
+                    if (this.type === 'category') return this.getLabelForValue(value as number);
+                    return `${value}${ySuffix ?? ''}`;
+                  },
+                },
+                grid: { color: gridColor },
+              },
+            },
+          },
+        } as ConstructorParameters<typeof ChartJS>[1]);
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      cancelled = true;
+      chart?.destroy();
+    };
+  }, [type, horizontal, colorByValue, ySuffix, JSON.stringify(labels), JSON.stringify(series)]);
+
+  return (
+    <figure className="w-full">
+      <div className="relative w-full" style={{ height: height ?? 280 }}>
+        <canvas ref={canvasRef} aria-label={caption ?? '차트'} />
+      </div>
+      {error && (
+        <pre className={`mt-2 whitespace-pre-wrap rounded-lg bg-[#fef2f2] p-3 text-xs text-[#dc2626] dark:bg-[#3b1e1e]`}>
+          {error}
+        </pre>
+      )}
+      {caption && !error && <figcaption className={`mt-1.5 text-xs ${C.muted}`}>{caption}</figcaption>}
+    </figure>
+  );
+}
+
 const { registry } = defineRegistry(artifactCatalog, {
   components: {
     Stack: ({ props, children }) => {
@@ -352,6 +474,19 @@ const { registry } = defineRegistry(artifactCatalog, {
     ),
 
     Mermaid: ({ props }) => <MermaidDiagram chart={props.chart} caption={props.caption} />,
+
+    Chart: ({ props }) => (
+      <ChartView
+        type={props.type}
+        labels={props.labels}
+        series={props.series}
+        horizontal={props.horizontal}
+        colorByValue={props.colorByValue}
+        ySuffix={props.ySuffix}
+        height={props.height}
+        caption={props.caption}
+      />
+    ),
   },
 });
 
