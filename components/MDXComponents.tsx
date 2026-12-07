@@ -22,18 +22,23 @@ import KoreanNewsletterForm from './KoreanNewsletterForm';
 import YouTube from './YouTube';
 import LightboxImage from './LightboxImage';
 
+// rehype-prism-plus가 코드 블록(mermaid 포함)을 토큰 span 조각으로 잘라내므로
+// children이 문자열이 아니다. 재귀적으로 텍스트를 모아 원본 코드를 복원한다.
+const extractText = (node): string => {
+  if (node == null || typeof node === 'boolean') return '';
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(extractText).join('');
+  if (node.props) return extractText(node.props.children);
+  return '';
+};
+
 const PreWithMermaid = (props) => {
   const { children, className, ...rest } = props;
 
   if (className?.includes('mermaid')) {
-    let code = '';
-    if (typeof children === 'string') {
-      code = children;
-    } else if (children && children.props && typeof children.props.children === 'string') {
-      code = children.props.children;
-    }
+    const code = extractText(children);
 
-    if (code) {
+    if (code.trim()) {
       return <Mermaid chart={code} />;
     }
     return null;
