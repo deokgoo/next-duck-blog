@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { JSONUIProvider, Renderer, defineRegistry, useStateStore, type Spec } from '@json-render/react';
 import { artifactCatalog } from '@/lib/artifactCatalog';
 
@@ -22,6 +23,57 @@ const C = {
   surface: 'bg-[#f8f9fa] dark:bg-[#1a1d24]',
   accent: 'text-[#2563eb] dark:text-[#3b82f6]',
 };
+
+/**
+ * 머메이드 다이어그램 — mermaid 라이브러리는 이 컴포넌트가 실제로 마운트될 때만
+ * 동적 import로 로드한다(스펙에 Mermaid가 없는 아티팩트는 로딩 비용 0).
+ */
+function MermaidDiagram({ chart, caption }: { chart: string; caption?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const mermaid = (await import('mermaid')).default;
+        if (cancelled || !ref.current) return;
+        const dark =
+          document.documentElement.classList.contains('dark') ||
+          window.matchMedia('(prefers-color-scheme: dark)').matches;
+        mermaid.initialize({
+          startOnLoad: false,
+          theme: dark ? 'dark' : 'default',
+          securityLevel: 'strict',
+        });
+        const id = `mermaid-${Math.random().toString(36).slice(2)}`;
+        const { svg } = await mermaid.render(id, chart);
+        if (!cancelled && ref.current) ref.current.innerHTML = svg;
+      } catch (e) {
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [chart]);
+
+  return (
+    <figure className="w-full">
+      <div
+        ref={ref}
+        className={`w-full overflow-x-auto rounded-xl border ${C.border} p-3 ${C.surface}`}
+        aria-label={caption ?? '다이어그램'}
+      />
+      {error && (
+        <pre className={`mt-2 whitespace-pre-wrap rounded-lg bg-[#fef2f2] p-3 text-xs text-[#dc2626] dark:bg-[#3b1e1e]`}>
+          {error}
+        </pre>
+      )}
+      {caption && !error && <figcaption className={`mt-1.5 text-xs ${C.muted}`}>{caption}</figcaption>}
+    </figure>
+  );
+}
 
 const { registry } = defineRegistry(artifactCatalog, {
   components: {
@@ -298,6 +350,8 @@ const { registry } = defineRegistry(artifactCatalog, {
         </table>
       </div>
     ),
+
+    Mermaid: ({ props }) => <MermaidDiagram chart={props.chart} caption={props.caption} />,
   },
 });
 
