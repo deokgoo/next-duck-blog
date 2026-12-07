@@ -56,9 +56,18 @@ const LanguageSwitch = () => {
     const stripped = current.path
       ? pathname.replace(new RegExp(`^${current.path}`), '')
       : pathname;
-    // 홈/블로그 라우트는 모든 로케일에 존재 → 경로 유지.
-    // 그 외(/about, /projects, /search 등)는 타 로케일에 미존재(404) → 홈으로 폴백.
-    const isSafePath = stripped === '/' || stripped.startsWith('/blog');
+    // 모든 로케일에 존재하는 라우트 → 경로 유지. 그 외(미존재 → 404)는 홈으로 폴백.
+    const safePrefixes = [
+      '/about',
+      '/architecture',
+      '/blog',
+      '/privacy-policies',
+      '/projects',
+      '/search',
+    ];
+    const isSafePath =
+      stripped === '/' ||
+      safePrefixes.some((p) => stripped === p || stripped.startsWith(`${p}/`));
     const rel = isSafePath ? (stripped === '/' ? '' : stripped) : '';
     const next = target.path ? `${target.path}${rel}` : rel || '/';
     router.push(next);

@@ -2,6 +2,7 @@ import 'css/prism.css';
 import 'katex/dist/katex.css';
 
 import { components } from '@/components/MDXComponents';
+import AboutLanguageTabs from '@/components/AboutLanguageTabs';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import AuthorLayout from '@/layouts/AuthorLayout';
 import { Authors, allAuthors } from '@/lib/types';
@@ -60,6 +61,7 @@ export async function AboutPage({ mdxFilename }: { mdxFilename: string }) {
 
   return (
     <AuthorLayout content={author as any}>
+      <AboutLanguageTabs />
       {content && (
         <MDXRemote
           source={content}
