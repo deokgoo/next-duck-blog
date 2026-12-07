@@ -21,6 +21,9 @@ export default function Mermaid({ chart }: MermaidProps) {
         theme: 'default',
         securityLevel: 'loose',
         maxTextSize: 1000000,
+        // 기본값 startOnLoad:true는 window load 시 .mermaid 요소의 innerHTML을
+        // 차트 텍스트로 재파싱해 이미 렌더된 SVG를 "Syntax error"로 덮어쓴다.
+        startOnLoad: false,
       })
     }
   }, [isClient])
