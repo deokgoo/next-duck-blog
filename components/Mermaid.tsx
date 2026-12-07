@@ -18,7 +18,6 @@ export default function Mermaid({ chart }: MermaidProps) {
   useEffect(() => {
     if (isClient) {
       mermaid.initialize({
-        startOnLoad: true,
         theme: 'default',
         securityLevel: 'loose',
         maxTextSize: 1000000,
