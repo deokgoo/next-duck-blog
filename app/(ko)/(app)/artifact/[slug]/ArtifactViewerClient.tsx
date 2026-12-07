@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -8,8 +9,32 @@ import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 interface ArtifactData {
   id: string;
   title: string;
-  html: string;
+  /** kind 미지정 = html (레거시) */
+  kind?: 'spec' | 'html';
+  html?: string;
+  spec?: string;
+  summary?: string;
   visibility: 'public' | 'private';
+}
+
+// spec 아티팩트일 때만 로드되는 렌더러 (지연 로딩)
+const ArtifactSpecRenderer = dynamic(() => import('@/components/artifact/ArtifactSpecRenderer'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex flex-1 items-center justify-center">
+      <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
+    </div>
+  ),
+});
+
+function parseSpec(specStr?: string): Record<string, unknown> | null {
+  if (!specStr) return null;
+  try {
+    const parsed = JSON.parse(specStr);
+    return typeof parsed === 'object' && parsed !== null ? parsed : null;
+  } catch {
+    return null;
+  }
 }
 
 export default function ArtifactViewerClient({ slug }: { slug: string }) {
@@ -86,6 +111,9 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
     );
   }
 
+  const isSpec = artifact!.kind === 'spec';
+  const spec = isSpec ? parseSpec(artifact!.spec) : null;
+
   return (
     <div className="flex h-screen flex-col bg-gray-50 dark:bg-gray-900">
       <div className="flex h-11 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-800 dark:bg-gray-900">
@@ -100,12 +128,22 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
         </span>
         <span className="ml-auto shrink-0 text-xs text-gray-400">{slug}</span>
       </div>
-      <iframe
-        title={artifact!.title}
-        srcDoc={artifact!.html}
-        sandbox="allow-scripts allow-modals allow-popups allow-forms allow-pointer-lock"
-        className="min-w-0 flex-1 border-0 bg-white"
-      />
+      {isSpec && spec ? (
+        <div className="min-h-0 flex-1 overflow-y-auto bg-white dark:bg-[#0d1017]">
+          <ArtifactSpecRenderer spec={spec} />
+        </div>
+      ) : isSpec ? (
+        <div className="flex flex-1 items-center justify-center">
+          <p className="text-sm text-gray-500">스펙을 해석할 수 없습니다.</p>
+        </div>
+      ) : (
+        <iframe
+          title={artifact!.title}
+          srcDoc={artifact!.html}
+          sandbox="allow-scripts allow-modals allow-popups allow-forms allow-pointer-lock"
+          className="min-w-0 flex-1 border-0 bg-white"
+        />
+      )}
     </div>
   );
 }

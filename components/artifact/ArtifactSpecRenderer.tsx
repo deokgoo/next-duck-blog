@@ -1,0 +1,313 @@
+'use client';
+
+import { JSONUIProvider, Renderer, defineRegistry, useStateStore, type Spec } from '@json-render/react';
+import { artifactCatalog } from '@/lib/artifactCatalog';
+
+/**
+ * 아티팩트 spec 렌더러 — json-render 기반.
+ *
+ * 성능: 이 파일은 ArtifactViewerClient에서 kind === 'spec'일 때만
+ * dynamic import로 로드된다(지연 로딩). html 아티팩트는 iframe 경로 유지.
+ */
+
+type Props = {
+  spec: Record<string, unknown>;
+};
+
+// 디자인 토큰 (design-guidelines.md 기준, 다크 모드 대응)
+const C = {
+  text: 'text-[#1a1a1a] dark:text-[#e5e7eb]',
+  muted: 'text-[#6b7280] dark:text-[#9ca3af]',
+  border: 'border-[#e5e7eb] dark:border-[#2d3139]',
+  surface: 'bg-[#f8f9fa] dark:bg-[#1a1d24]',
+  accent: 'text-[#2563eb] dark:text-[#3b82f6]',
+};
+
+const { registry } = defineRegistry(artifactCatalog, {
+  components: {
+    Stack: ({ props, children }) => {
+      const dir = props.direction === 'horizontal' ? 'flex-row' : 'flex-col';
+      const align =
+        props.align === 'center'
+          ? 'items-center'
+          : props.align === 'end'
+            ? 'items-end'
+            : props.align === 'stretch'
+              ? 'items-stretch'
+              : 'items-start';
+      const justify =
+        props.justify === 'center'
+          ? 'justify-center'
+          : props.justify === 'end'
+            ? 'justify-end'
+            : props.justify === 'between'
+              ? 'justify-between'
+              : 'justify-start';
+      return (
+        <div
+          className={`flex ${dir} ${align} ${justify} ${props.wrap ? 'flex-wrap' : ''}`}
+          style={{ gap: props.gap, padding: props.padding }}
+        >
+          {children}
+        </div>
+      );
+    },
+
+    Card: ({ props, children }) => (
+      <div className={`w-full rounded-xl border ${C.border} bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:bg-[#1a1d24]`}>
+        {props.title && (
+          <h3 className={`text-base font-semibold ${C.text}`}>{props.title}</h3>
+        )}
+        {props.subtitle && <p className={`mt-0.5 text-sm ${C.muted}`}>{props.subtitle}</p>}
+        {(props.title || props.subtitle) && <div className="mb-3" />}
+        {children}
+      </div>
+    ),
+
+    Text: ({ props }) => {
+      const content = props.content ?? '';
+      switch (props.variant) {
+        case 'h1':
+          return <h1 className={`text-2xl font-bold tracking-tight ${C.text}`}>{content}</h1>;
+        case 'h2':
+          return <h2 className={`text-xl font-semibold tracking-tight ${C.text}`}>{content}</h2>;
+        case 'h3':
+          return <h3 className={`text-base font-semibold ${C.text}`}>{content}</h3>;
+        case 'caption':
+          return <p className={`text-sm ${C.muted}`}>{content}</p>;
+        case 'muted':
+          return <p className={`text-sm ${C.muted}`}>{content}</p>;
+        case 'code':
+          return (
+            <code className={`rounded bg-[#f3f4f6] px-1.5 py-0.5 font-mono text-[13px] dark:bg-[#2d3139] ${C.text}`}>
+              {content}
+            </code>
+          );
+        default:
+          return <p className={`text-[15px] leading-relaxed ${C.text}`}>{content}</p>;
+      }
+    },
+
+    Button: ({ props, emit }) => {
+      const variants: Record<string, string> = {
+        primary:
+          'bg-[#2563eb] text-white hover:bg-[#1d4ed8] dark:bg-[#3b82f6] dark:hover:bg-[#2563eb]',
+        secondary: `border ${C.border} bg-white ${C.text} hover:bg-[#f3f4f6] dark:bg-[#1a1d24] dark:hover:bg-[#2d3139]`,
+        ghost: `${C.muted} hover:bg-[#f3f4f6] dark:hover:bg-[#2d3139]`,
+        danger: 'bg-[#dc2626] text-white hover:bg-[#b91c1c]',
+      };
+      const size = props.size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm';
+      return (
+        <button
+          type="button"
+          disabled={props.disabled}
+          onClick={() => emit('press')}
+          className={`rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${size} ${variants[props.variant] ?? variants.primary}`}
+        >
+          {props.label}
+        </button>
+      );
+    },
+
+    TextInput: ({ props, bindings }) => {
+      const { set } = useStateStore();
+      const path = bindings?.value;
+      return (
+        <label className="flex w-full flex-col gap-1.5">
+          {props.label && <span className={`text-sm font-medium ${C.text}`}>{props.label}</span>}
+          <input
+            type={props.type}
+            value={props.value == null ? '' : String(props.value)}
+            placeholder={props.placeholder}
+            onChange={(e) => path && set(path, e.target.value)}
+            className={`w-full rounded-lg border ${C.border} bg-white px-3 py-2 text-sm outline-none focus:border-[#2563eb] dark:bg-[#1a1d24] ${C.text}`}
+          />
+        </label>
+      );
+    },
+
+    Textarea: ({ props, bindings }) => {
+      const { set } = useStateStore();
+      const path = bindings?.value;
+      return (
+        <label className="flex w-full flex-col gap-1.5">
+          {props.label && <span className={`text-sm font-medium ${C.text}`}>{props.label}</span>}
+          <textarea
+            rows={props.rows}
+            value={props.value == null ? '' : String(props.value)}
+            placeholder={props.placeholder}
+            onChange={(e) => path && set(path, e.target.value)}
+            className={`w-full resize-y rounded-lg border ${C.border} bg-white px-3 py-2 text-sm outline-none focus:border-[#2563eb] dark:bg-[#1a1d24] ${C.text}`}
+          />
+        </label>
+      );
+    },
+
+    Select: ({ props, bindings }) => {
+      const { set } = useStateStore();
+      const path = bindings?.value;
+      const options = (props.options ?? []).map((o: unknown) =>
+        typeof o === 'string' ? { label: o, value: o } : (o as { label: string; value: string })
+      );
+      return (
+        <label className="flex w-full flex-col gap-1.5">
+          {props.label && <span className={`text-sm font-medium ${C.text}`}>{props.label}</span>}
+          <select
+            value={props.value == null ? '' : String(props.value)}
+            onChange={(e) => path && set(path, e.target.value)}
+            className={`w-full rounded-lg border ${C.border} bg-white px-3 py-2 text-sm outline-none focus:border-[#2563eb] dark:bg-[#1a1d24] ${C.text}`}
+          >
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      );
+    },
+
+    Checkbox: ({ props, bindings }) => {
+      const { set } = useStateStore();
+      const path = bindings?.checked;
+      return (
+        <label className="flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={Boolean(props.checked)}
+            onChange={(e) => path && set(path, e.target.checked)}
+            className="h-4 w-4 accent-[#2563eb]"
+          />
+          <span className={`text-sm ${C.text}`}>{props.label}</span>
+        </label>
+      );
+    },
+
+    Badge: ({ props }) => {
+      const tones: Record<string, string> = {
+        default: 'bg-[#f3f4f6] text-[#374151] dark:bg-[#2d3139] dark:text-[#d1d5db]',
+        info: 'bg-[#eff6ff] text-[#2563eb] dark:bg-[#1e3a5f] dark:text-[#60a5fa]',
+        success: 'bg-[#f0fdf4] text-[#16a34a] dark:bg-[#14352a] dark:text-[#4ade80]',
+        warning: 'bg-[#fffbeb] text-[#d97706] dark:bg-[#3b2f1e] dark:text-[#fbbf24]',
+        danger: 'bg-[#fef2f2] text-[#dc2626] dark:bg-[#3b1e1e] dark:text-[#f87171]',
+      };
+      return (
+        <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${tones[props.tone] ?? tones.default}`}>
+          {props.label}
+        </span>
+      );
+    },
+
+    Stat: ({ props }) => (
+      <div className={`rounded-xl border ${C.border} p-4 ${C.surface}`}>
+        <div className={`text-xs font-medium uppercase tracking-wide ${C.muted}`}>{props.label}</div>
+        <div className={`mt-1 text-2xl font-bold ${C.text}`}>{props.value}</div>
+        {props.hint && <div className={`mt-0.5 text-xs ${C.muted}`}>{props.hint}</div>}
+      </div>
+    ),
+
+    Alert: ({ props, children }) => {
+      const tones: Record<string, string> = {
+        info: 'border-[#bfdbfe] bg-[#eff6ff] dark:border-[#1e3a5f] dark:bg-[#17253d]',
+        success: 'border-[#bbf7d0] bg-[#f0fdf4] dark:border-[#14352a] dark:bg-[#122b21]',
+        warning: 'border-[#fde68a] bg-[#fffbeb] dark:border-[#3b2f1e] dark:bg-[#2d2517]',
+        danger: 'border-[#fecaca] bg-[#fef2f2] dark:border-[#3b1e1e] dark:bg-[#2d1717]',
+      };
+      return (
+        <div className={`w-full rounded-xl border p-4 ${tones[props.tone] ?? tones.info}`}>
+          {props.title && <div className={`text-sm font-semibold ${C.text}`}>{props.title}</div>}
+          <div className={`text-sm ${C.text} ${props.title ? 'mt-1' : ''}`}>{props.message}</div>
+          {children}
+        </div>
+      );
+    },
+
+    ProgressBar: ({ props }) => {
+      const pct = Math.min(100, Math.max(0, (props.value / props.max) * 100));
+      return (
+        <div className="w-full">
+          {props.label && (
+            <div className={`mb-1 flex justify-between text-xs ${C.muted}`}>
+              <span>{props.label}</span>
+              <span>{Math.round(pct)}%</span>
+            </div>
+          )}
+          <div className={`h-2 w-full overflow-hidden rounded-full ${C.surface}`}>
+            <div className="h-full rounded-full bg-[#2563eb] dark:bg-[#3b82f6]" style={{ width: `${pct}%` }} />
+          </div>
+        </div>
+      );
+    },
+
+    Divider: () => <hr className={`w-full border-t ${C.border}`} />,
+
+    Image: ({ props }) => (
+      <figure className="w-full">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={props.src} alt={props.alt} className="w-full rounded-xl" />
+        {props.caption && <figcaption className={`mt-1.5 text-xs ${C.muted}`}>{props.caption}</figcaption>}
+      </figure>
+    ),
+
+    LinkButton: ({ props, on }) => {
+      const click = on('click');
+      const variants: Record<string, string> = {
+        primary: 'bg-[#2563eb] text-white hover:bg-[#1d4ed8]',
+        secondary: `border ${C.border} bg-white ${C.text} hover:bg-[#f3f4f6] dark:bg-[#1a1d24]`,
+        ghost: `${C.muted} hover:bg-[#f3f4f6] dark:hover:bg-[#2d3139]`,
+      };
+      return (
+        <a
+          href={props.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => {
+            if (click.shouldPreventDefault) e.preventDefault();
+            click.emit();
+          }}
+          className={`inline-block rounded-lg px-4 py-2 text-sm font-medium transition-colors ${variants[props.variant] ?? variants.secondary}`}
+        >
+          {props.label}
+        </a>
+      );
+    },
+
+    DataTable: ({ props }) => (
+      <div className={`w-full overflow-x-auto rounded-xl border ${C.border}`}>
+        <table className="w-full text-sm">
+          <thead>
+            <tr className={C.surface}>
+              {props.columns.map((col, i) => (
+                <th key={i} className={`px-3 py-2 text-left text-xs font-semibold uppercase tracking-wide ${C.muted}`}>
+                  {col}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {props.rows.map((row, ri) => (
+              <tr key={ri} className={`border-t ${C.border}`}>
+                {row.map((cell, ci) => (
+                  <td key={ci} className={`px-3 py-2 ${C.text}`}>
+                    {cell}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    ),
+  },
+});
+
+export default function ArtifactSpecRenderer({ spec }: Props) {
+  const typedSpec = spec as unknown as Spec;
+  return (
+    <JSONUIProvider registry={registry} initialState={(typedSpec.state ?? {}) as Record<string, unknown>}>
+      <div className="mx-auto w-full max-w-[720px] p-4">
+        <Renderer spec={typedSpec} registry={registry} />
+      </div>
+    </JSONUIProvider>
+  );
+}

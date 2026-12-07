@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyAuth } from '@/lib/auth/serverAuth';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 import { ARTIFACTS_COLLECTION, Artifact } from '@/lib/artifacts';
 
 // 단일 아티팩트 조회: public은 누구나, private은 관리자만
@@ -16,9 +16,8 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     const artifact = { id: doc.id, ...doc.data() } as Artifact;
 
     if (artifact.visibility === 'private') {
-      if (!(await verifyAuth(request))) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
+      const admin = await requireAdmin(request);
+      if (!admin.ok) return admin.response;
     }
 
     return NextResponse.json(artifact);
@@ -28,12 +27,11 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   }
 }
 
-// 수정: 제목/설명/가시성/html (관리자만)
+// 수정: 제목/설명/가시성/html/spec/summary (관리자만)
 export async function PUT(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   try {
-    if (!(await verifyAuth(request))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const admin = await requireAdmin(request);
+    if (!admin.ok) return admin.response;
 
     const { slug } = await params;
     const doc = await db.collection(ARTIFACTS_COLLECTION).doc(slug).get();
@@ -45,10 +43,13 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     const updates: Record<string, unknown> = { updatedAt: Date.now() };
     if (typeof body.title === 'string') updates.title = body.title;
     if (typeof body.description === 'string') updates.description = body.description;
+    if (typeof body.summary === 'string') updates.summary = body.summary;
     if (body.visibility === 'public' || body.visibility === 'private') {
       updates.visibility = body.visibility;
     }
     if (typeof body.html === 'string') updates.html = body.html;
+    if (typeof body.spec === 'string') updates.spec = body.spec;
+    if (body.kind === 'spec' || body.kind === 'html') updates.kind = body.kind;
 
     await doc.ref.update(updates);
     return NextResponse.json({ success: true });
@@ -64,9 +65,8 @@ export async function DELETE(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   try {
-    if (!(await verifyAuth(request))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const admin = await requireAdmin(request);
+    if (!admin.ok) return admin.response;
 
     const { slug } = await params;
     await db.collection(ARTIFACTS_COLLECTION).doc(slug).delete();

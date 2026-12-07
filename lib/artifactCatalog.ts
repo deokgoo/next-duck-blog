@@ -1,0 +1,160 @@
+import { defineCatalog } from '@json-render/core';
+import { schema } from '@json-render/react';
+import { z } from 'zod';
+
+/**
+ * 아티팩트 spec 카탈로그 — json-render 커스텀 카탈로그.
+ *
+ * 프로젝트의 tailwind 3.4에 맞춰 자체 컴포넌트 세트를 제공한다
+ * (@json-render/shadcn은 tailwind v4 peer dependency 충돌로 사용 불가).
+ * 컴포넌트 구현: components/artifact/ArtifactSpecRenderer.tsx
+ *
+ * 디자인 토큰 기준: ~/.config/opencode/skill/artifact/references/design-guidelines.md
+ */
+export const artifactCatalog = defineCatalog(schema, {
+  components: {
+    Stack: {
+      description:
+        '요소를 세로 또는 가로로 배치하는 컨테이너. 대부분의 레이아웃은 Stack으로 구성한다.',
+      props: z.object({
+        direction: z.enum(['vertical', 'horizontal']).default('vertical'),
+        gap: z.number().int().min(0).max(64).default(12).describe('자식 사이 간격(px)'),
+        align: z.enum(['start', 'center', 'end', 'stretch']).optional(),
+        justify: z.enum(['start', 'center', 'end', 'between']).optional(),
+        wrap: z.boolean().default(false),
+        padding: z.number().int().min(0).max(64).optional().describe('내부 여백(px)'),
+      }),
+      slots: ['default'],
+    },
+    Card: {
+      description: '제목/부제와 내용을 담는 카드 컨테이너.',
+      props: z.object({
+        title: z.string().optional(),
+        subtitle: z.string().optional(),
+      }),
+      slots: ['default'],
+    },
+    Text: {
+      description: '텍스트 한 덩어리. variant로 위계를 지정한다.',
+      props: z.object({
+        content: z.string().describe('표시할 텍스트'),
+        variant: z
+          .enum(['h1', 'h2', 'h3', 'body', 'caption', 'muted', 'code'])
+          .default('body'),
+      }),
+    },
+    Button: {
+      description:
+        '클릭 버튼. press 이벤트에 액션을 바인딩한다(예: setState).',
+      props: z.object({
+        label: z.string(),
+        variant: z.enum(['primary', 'secondary', 'ghost', 'danger']).default('primary'),
+        size: z.enum(['sm', 'md']).default('md'),
+        disabled: z.boolean().default(false),
+      }),
+    },
+    TextInput: {
+      description:
+        '한 줄 텍스트 입력. value에 { "$bindState": "/경로" }로 양방향 바인딩한다.',
+      props: z.object({
+        label: z.string().optional(),
+        placeholder: z.string().optional(),
+        value: z.unknown().describe('$bindState 표현식 사용'),
+        type: z.enum(['text', 'number', 'email', 'url', 'date']).default('text'),
+      }),
+    },
+    Textarea: {
+      description: '여러 줄 텍스트 입력. value에 $bindState 바인딩.',
+      props: z.object({
+        label: z.string().optional(),
+        placeholder: z.string().optional(),
+        value: z.unknown().describe('$bindState 표현식 사용'),
+        rows: z.number().int().min(2).max(20).default(4),
+      }),
+    },
+    Select: {
+      description: '드롭다운 선택. value에 $bindState 바인딩.',
+      props: z.object({
+        label: z.string().optional(),
+        value: z.unknown().describe('$bindState 표현식 사용'),
+        options: z
+          .array(
+            z.union([
+              z.string(),
+              z.object({ label: z.string(), value: z.string() }),
+            ])
+          )
+          .describe('문자열 배열 또는 {label,value} 배열'),
+      }),
+    },
+    Checkbox: {
+      description: '체크박스. checked에 $bindState 바인딩.',
+      props: z.object({
+        label: z.string(),
+        checked: z.unknown().describe('$bindState 표현식 사용'),
+      }),
+    },
+    Badge: {
+      description: '작은 상태 라벨.',
+      props: z.object({
+        label: z.string(),
+        tone: z.enum(['default', 'info', 'success', 'warning', 'danger']).default('default'),
+      }),
+    },
+    Stat: {
+      description: '큰 숫자 지표 하나(라벨 + 값).',
+      props: z.object({
+        label: z.string(),
+        value: z.string(),
+        hint: z.string().optional(),
+      }),
+    },
+    Alert: {
+      description: '강조 메시지 박스.',
+      props: z.object({
+        tone: z.enum(['info', 'success', 'warning', 'danger']).default('info'),
+        title: z.string().optional(),
+        message: z.string(),
+      }),
+      slots: ['default'],
+    },
+    ProgressBar: {
+      description: '진행률 막대.',
+      props: z.object({
+        value: z.number().min(0).describe('현재 값'),
+        max: z.number().min(1).default(100),
+        label: z.string().optional(),
+      }),
+    },
+    Divider: {
+      description: '가로 구분선.',
+      props: z.object({}),
+    },
+    Image: {
+      description: '이미지 + 캡션.',
+      props: z.object({
+        src: z.string(),
+        alt: z.string().default(''),
+        caption: z.string().optional(),
+      }),
+    },
+    LinkButton: {
+      description: '외부 링크로 이동하는 버튼.',
+      props: z.object({
+        href: z.string(),
+        label: z.string(),
+        variant: z.enum(['primary', 'secondary', 'ghost']).default('secondary'),
+      }),
+    },
+    DataTable: {
+      description: '간단한 표. 열 이름과 문자열 행 배열.',
+      props: z.object({
+        columns: z.array(z.string()),
+        rows: z.array(z.array(z.string())),
+      }),
+    },
+  },
+  actions: {},
+});
+
+export type ArtifactSpec = Record<string, unknown>;
