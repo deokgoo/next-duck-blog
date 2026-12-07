@@ -46,17 +46,18 @@ HTML 작성 기준 — **무게 최소화 원칙**:
 
 ### 2. 로컬 미리보기
 
-편집 결과를 브라우저 탭으로 확인한다: `file:///Users/deokgoo/artifacts/{slug}/index.html`
+편집 결과를 브라우저 탭으로 확인한다: `~/artifacts/{slug}/index.html` (file:// URL로 열기)
 
 - 스크린샷을 찍어 디자인 체크리스트(아래)를 통과하는지 스스로 검토한 뒤 발행한다
 - 사용자에게 미리보기를 보여주고 피드백을 받을 수도 있다
 
 ### 3. 발행 (Firestore CLI 스크립트)
 
-발행은 **이르게** 한다 — 링크를 확보한 뒤 수정하며 다듬는다. 스크립트는 어떤 디렉터리에서 호출해도 동작한다 (`.env.local`과 node_modules는 스크립트 위치 기준 자동 해석). 절대 경로를 그대로 사용:
+발행은 **이르게** 한다 — 링크를 확보한 뒤 수정하며 다듬는다. `$REPO`는 next-duck-blog 저장소 루트 (이 스킬과 같은 저장소):
 
 ```bash
-node /Users/deokgoo/Documents/develop/next-duck-blog/scripts/artifact.mjs create \
+REPO=/path/to/next-duck-blog
+node "$REPO/scripts/artifact.mjs" create \
   --file ~/artifacts/{slug}/index.html \
   --title "제목" \
   --visibility public \
@@ -79,7 +80,7 @@ node /Users/deokgoo/Documents/develop/next-duck-blog/scripts/artifact.mjs create
 ```bash
 cp ~/artifacts/{slug}/index.html ~/artifacts/{slug}/versions/v{N}.html
 # ... index.html 편집 ...
-node /Users/deokgoo/Documents/develop/next-duck-blog/scripts/artifact.mjs update \
+node "$REPO/scripts/artifact.mjs" update \
   --slug {slug} --file ~/artifacts/{slug}/index.html [--title ...] [--visibility public|private]
 ```
 
@@ -100,7 +101,7 @@ node /Users/deokgoo/Documents/develop/next-duck-blog/scripts/artifact.mjs update
 ## 관리 명령
 
 ```bash
-SCRIPT=/Users/deokgoo/Documents/develop/next-duck-blog/scripts/artifact.mjs
+SCRIPT=/path/to/next-duck-blog/scripts/artifact.mjs
 node "$SCRIPT" list                          # 목록 (html 제외)
 node "$SCRIPT" get --slug {slug}             # html 포함 전체 조회
 node "$SCRIPT" update --slug {slug} [--file ...] [--title ...] [--visibility public|private]
