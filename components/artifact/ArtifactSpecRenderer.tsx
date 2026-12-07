@@ -131,9 +131,9 @@ const { registry } = defineRegistry(artifactCatalog, {
           return <p className={`text-sm ${C.muted}`}>{content}</p>;
         case 'code':
           return (
-            <code className={`rounded bg-[#f3f4f6] px-1.5 py-0.5 font-mono text-[13px] dark:bg-[#2d3139] ${C.text}`}>
-              {content}
-            </code>
+            <pre className={`overflow-x-auto rounded-lg bg-[#f3f4f6] p-3 font-mono text-[13px] leading-relaxed dark:bg-[#2d3139] ${C.text}`}>
+              <code>{content}</code>
+            </pre>
           );
         default:
           return <p className={`text-[15px] leading-relaxed ${C.text}`}>{content}</p>;
