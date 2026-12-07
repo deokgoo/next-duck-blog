@@ -4,10 +4,11 @@
  * Firestore `artifacts` 컬렉션 CRUD — OpenCode artifact 스킬이 사용한다.
  *
  * 사용법:
- *   node scripts/artifact.mjs create --file <html파일> --title "제목" [--slug <slug>] [--visibility public|private] [--description "설명"]
+ *   node scripts/artifact.mjs create --file <html파일> --title "제목" [--slug <slug>] [--visibility public|private] [--description "설명"] [--summary "한줄요약"]
+ *   node scripts/artifact.mjs create --kind spec --spec <json파일> --title "제목" [--summary "한줄요약"] [...]
  *   node scripts/artifact.mjs list
- *   node scripts/artifact.mjs get --slug <slug>            # html 포함 JSON 출력
- *   node scripts/artifact.mjs update --slug <slug> [--file <html파일>] [--title "제목"] [--description "설명"] [--visibility public|private]
+ *   node scripts/artifact.mjs get --slug <slug>            # html/spec 포함 JSON 출력
+ *   node scripts/artifact.mjs update --slug <slug> [--file <html파일>] [--spec <json파일>] [--title "제목"] [--summary "한줄요약"] [--description "설명"] [--visibility public|private]
  *   node scripts/artifact.mjs delete --slug <slug>
  *
  * 출력: JSON (stdin이 아닌 stdout). create는 { id, url } 반환.
@@ -84,19 +85,42 @@ async function main() {
   const command = args._[0];
 
   if (command === 'create') {
-    if (!args.file || !args.title) throw new Error('create requires --file and --title');
+    if (!args.title) throw new Error('create requires --title');
+    const kind = args.kind === 'spec' ? 'spec' : 'html';
+    if (kind === 'spec') {
+      if (!args.spec) throw new Error('create with --kind spec requires --spec <json파일>');
+      const specRaw = fs.readFileSync(args.spec, 'utf8');
+      JSON.parse(specRaw); // 유효한 JSON인지 검증
+      const slug = await uniqueSlug(args.slug);
+      const now = Date.now();
+      await db.collection(COLLECTION).doc(slug).set({
+        title: args.title,
+        kind: 'spec',
+        spec: specRaw,
+        summary: args.summary || null,
+        description: args.description || null,
+        visibility: args.visibility === 'public' ? 'public' : 'private',
+        createdAt: now,
+        updatedAt: now,
+      });
+      out({ id: slug, kind, url: `https://duckblog.dev/artifact/${slug}` });
+      return;
+    }
+    if (!args.file) throw new Error('create requires --file (html)');
     const html = fs.readFileSync(args.file, 'utf8');
     const slug = await uniqueSlug(args.slug);
     const now = Date.now();
     await db.collection(COLLECTION).doc(slug).set({
       title: args.title,
-      description: args.description || null,
+      kind: 'html',
       html,
+      summary: args.summary || null,
+      description: args.description || null,
       visibility: args.visibility === 'public' ? 'public' : 'private',
       createdAt: now,
       updatedAt: now,
     });
-    out({ id: slug, url: `https://duckblog.dev/artifact/${slug}` });
+    out({ id: slug, kind, url: `https://duckblog.dev/artifact/${slug}` });
     return;
   }
 
@@ -108,6 +132,8 @@ async function main() {
         return {
           id: doc.id,
           title: d.title,
+          kind: d.kind === 'spec' ? 'spec' : 'html',
+          summary: d.summary || null,
           description: d.description || null,
           visibility: d.visibility,
           createdAt: d.createdAt,
@@ -133,7 +159,14 @@ async function main() {
     if (!doc.exists) throw new Error(`not found: ${args.slug}`);
     const updates = { updatedAt: Date.now() };
     if (args.file) updates.html = fs.readFileSync(args.file, 'utf8');
+    if (args.spec) {
+      const specRaw = fs.readFileSync(args.spec, 'utf8');
+      JSON.parse(specRaw); // 유효한 JSON인지 검증
+      updates.spec = specRaw;
+      updates.kind = 'spec';
+    }
     if (args.title) updates.title = args.title;
+    if (args.summary) updates.summary = args.summary;
     if (args.description) updates.description = args.description;
     if (args.visibility === 'public' || args.visibility === 'private') {
       updates.visibility = args.visibility;

@@ -1,14 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyAuth } from '@/lib/auth/serverAuth';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 import { ARTIFACTS_COLLECTION, generateSlug, toMeta } from '@/lib/artifacts';
 
-// 아티팩트 목록 (관리자만, html 제외)
+// 아티팩트 목록 (관리자만, html/spec 제외)
 export async function GET(request: NextRequest) {
   try {
-    if (!(await verifyAuth(request))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const admin = await requireAdmin(request);
+    if (!admin.ok) return admin.response;
 
     const snapshot = await db.collection(ARTIFACTS_COLLECTION).orderBy('createdAt', 'desc').get();
     const artifacts = snapshot.docs.map((doc) =>
@@ -25,15 +24,21 @@ export async function GET(request: NextRequest) {
 // 아티팩트 생성 (관리자만)
 export async function POST(request: NextRequest) {
   try {
-    if (!(await verifyAuth(request))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const admin = await requireAdmin(request);
+    if (!admin.ok) return admin.response;
 
     const body = await request.json();
-    const { title, html, description, visibility } = body;
+    const { title, html, spec, summary, description, visibility } = body;
 
-    if (!title || !html) {
-      return NextResponse.json({ error: 'title and html are required' }, { status: 400 });
+    const kind = body.kind === 'spec' ? 'spec' : 'html';
+    if (kind === 'spec' ? !spec : !html) {
+      return NextResponse.json(
+        { error: kind === 'spec' ? 'spec is required for kind=spec' : 'html is required' },
+        { status: 400 }
+      );
+    }
+    if (!title) {
+      return NextResponse.json({ error: 'title is required' }, { status: 400 });
     }
 
     // slug: 지정 있으면 사용(충돌 시 409), 없으면 유일할 때까지 생성
@@ -52,14 +57,21 @@ export async function POST(request: NextRequest) {
     }
 
     const now = Date.now();
-    await db.collection(ARTIFACTS_COLLECTION).doc(slug).set({
+    const data: Record<string, unknown> = {
       title,
-      html,
+      kind,
+      summary: typeof summary === 'string' ? summary : null,
       description: description || null,
       visibility: visibility === 'public' ? 'public' : 'private',
       createdAt: now,
       updatedAt: now,
-    });
+    };
+    if (kind === 'spec') {
+      data.spec = spec;
+    } else {
+      data.html = html;
+    }
+    await db.collection(ARTIFACTS_COLLECTION).doc(slug).set(data);
 
     return NextResponse.json({ id: slug });
   } catch (error) {
