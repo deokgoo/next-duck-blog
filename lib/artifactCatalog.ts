@@ -161,6 +161,29 @@ export const artifactCatalog = defineCatalog(schema, {
         caption: z.string().optional(),
       }),
     },
+    Chart: {
+      description:
+        'chart.js 기반 선형/막대 그래프. 시계열 추세, 종목별 손익 비교 등에 사용한다. 라이브러리는 이 컴포넌트가 사용될 때만 지연 로드된다.',
+      props: z.object({
+        type: z.enum(['line', 'bar']).default('line'),
+        labels: z.array(z.string()).describe('x축 라벨'),
+        series: z.array(
+          z.object({
+            label: z.string().describe('시리즈 이름(범례)'),
+            data: z.array(z.number()).describe('labels와 같은 길이의 수치 배열'),
+            color: z.string().optional().describe('CSS 색상 (예: "#2563eb"). 없으면 기본 팔레트'),
+          })
+        ),
+        horizontal: z.boolean().default(false).describe('bar 전용: 가로 막대'),
+        colorByValue: z
+          .boolean()
+          .default(false)
+          .describe('bar 단일 시리즈 전용: 양수 초록, 음수 빨강'),
+        ySuffix: z.string().optional().describe('y축 눈금 접미사 (예: "%")'),
+        height: z.number().int().min(120).max(800).default(280).describe('차트 높이(px)'),
+        caption: z.string().optional(),
+      }),
+    },
   },
   actions: {},
 });
