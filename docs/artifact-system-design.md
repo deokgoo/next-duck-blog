@@ -69,11 +69,11 @@ Firestore `artifacts` 컬렉션, 문서 ID = slug(8자리 랜덤):
 | `~/.config/opencode/skill/artifact/SKILL.md` | 에이전트 스킬 워크플로 (단일 진실) |
 | `~/.config/opencode/skill/artifact/references/design-guidelines.md` | 디자인 토큰 + 발행 전 품질 체크리스트 |
 
-### 카탈로그 (17개 컴포넌트)
+### 카탈로그 (18개 컴포넌트)
 
-Stack, Card, Text, Button, TextInput, Textarea, Select, Checkbox, Badge, Stat, Alert, ProgressBar, Divider, Image, LinkButton, DataTable, Mermaid
+Stack, Card, Text, Button, TextInput, Textarea, Select, Checkbox, Badge, Stat, Alert, ProgressBar, Divider, Image, LinkButton, DataTable, Mermaid, Chart
 
-Mermaid는 다이어그램이 실제로 있을 때만 mermaid 라이브러리가 지연 로드된다.
+Mermaid는 다이어그램이 실제로 있을 때만 mermaid 라이브러리가 지연 로드된다. Chart는 chart.js를 사용할 때만 지연 로드된다.
 
 - `@json-render/shadcn`(41개) 미사용 이유: tailwind ^4 peer dependency가 프로젝트의 tailwind 3.4.17과 충돌
 - built-in 액션: `setState`, `pushState`, `removeState`, `validateForm` (params: `statePath`, `value` 등)
