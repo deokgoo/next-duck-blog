@@ -227,8 +227,9 @@ const { registry } = defineRegistry(artifactCatalog, {
       );
     },
 
+    // A2UI basic_catalog 이식: radius 8px + 그림자 0 2px 4px (Card.js)
     Card: ({ props, children }) => (
-      <div className={`w-full rounded-xl border ${C.border} bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:bg-[#1a1d24]`}>
+      <div className={`w-full rounded-lg border ${C.border} bg-white p-4 shadow-[0_2px_4px_rgba(0,0,0,0.1)] dark:bg-[#1a1d24] dark:shadow-[0_2px_4px_rgba(0,0,0,0.35)]`}>
         {props.title && (
           <h3 className={`text-base font-semibold ${C.text}`}>{props.title}</h3>
         )}
@@ -262,13 +263,16 @@ const { registry } = defineRegistry(artifactCatalog, {
       }
     },
 
+    // A2UI 이식: radius 4px(spacing-s), hover는 color-mix 파생색
+    // (라이트=블랙 믹스로 어둡게, 다크=화이트 믹스로 밝게 — Button.js)
     Button: ({ props, emit }) => {
       const variants: Record<string, string> = {
         primary:
-          'bg-[#2563eb] text-white hover:bg-[#1d4ed8] dark:bg-[#3b82f6] dark:hover:bg-[#2563eb]',
-        secondary: `border ${C.border} bg-white ${C.text} hover:bg-[#f3f4f6] dark:bg-[#1a1d24] dark:hover:bg-[#2d3139]`,
-        ghost: `${C.muted} hover:bg-[#f3f4f6] dark:hover:bg-[#2d3139]`,
-        danger: 'bg-[#dc2626] text-white hover:bg-[#b91c1c]',
+          'bg-[#2563eb] text-white hover:bg-[color-mix(in_oklab,#2563eb_85%,black)] dark:bg-[#3b82f6] dark:hover:bg-[color-mix(in_oklab,#3b82f6_85%,white)]',
+        secondary: `border ${C.border} bg-white ${C.text} hover:bg-[color-mix(in_oklab,#e5e7eb_50%,white)] dark:bg-[#1a1d24] dark:hover:bg-[color-mix(in_oklab,#2d3139_60%,white)]`,
+        ghost: `${C.muted} hover:bg-[color-mix(in_oklab,#e5e7eb_50%,white)] dark:hover:bg-[#2d3139]`,
+        danger:
+          'bg-[#dc2626] text-white hover:bg-[color-mix(in_oklab,#dc2626_85%,black)] dark:hover:bg-[color-mix(in_oklab,#dc2626_85%,white)]',
       };
       const size = props.size === 'sm' ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm';
       return (
@@ -276,7 +280,7 @@ const { registry } = defineRegistry(artifactCatalog, {
           type="button"
           disabled={props.disabled}
           onClick={() => emit('press')}
-          className={`rounded-lg font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${size} ${variants[props.variant] ?? variants.primary}`}
+          className={`rounded font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb]/40 disabled:cursor-not-allowed disabled:opacity-50 ${size} ${variants[props.variant] ?? variants.primary}`}
         >
           {props.label}
         </button>
@@ -372,10 +376,11 @@ const { registry } = defineRegistry(artifactCatalog, {
       );
     },
 
+    // A2UI 이식: Card와 동일한 radius 8px 언어, 서피스 위 평면 처리
     Stat: ({ props }) => (
-      <div className={`rounded-xl border ${C.border} p-4 ${C.surface}`}>
+      <div className={`rounded-lg border ${C.border} p-4 ${C.surface}`}>
         <div className={`text-xs font-medium uppercase tracking-wide ${C.muted}`}>{props.label}</div>
-        <div className={`mt-1 text-2xl font-bold ${C.text}`}>{props.value}</div>
+        <div className={`mt-1 text-2xl font-bold tracking-tight ${C.text}`}>{props.value}</div>
         {props.hint && <div className={`mt-0.5 text-xs ${C.muted}`}>{props.hint}</div>}
       </div>
     ),
