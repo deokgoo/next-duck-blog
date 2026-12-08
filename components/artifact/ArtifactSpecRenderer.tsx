@@ -229,7 +229,7 @@ const { registry } = defineRegistry(artifactCatalog, {
 
     // A2UI basic_catalog 이식: radius 8px + 그림자 0 2px 4px (Card.js)
     Card: ({ props, children }) => (
-      <div className={`w-full rounded-lg border ${C.border} bg-white p-4 shadow-[0_2px_4px_rgba(0,0,0,0.1)] dark:bg-[#1a1d24] dark:shadow-[0_2px_4px_rgba(0,0,0,0.35)]`}>
+      <div className={`w-full rounded-md border ${C.border} bg-white p-4 shadow-[0_2px_4px_rgba(0,0,0,0.1)] dark:bg-[#1a1d24] dark:shadow-[0_2px_4px_rgba(0,0,0,0.35)]`}>
         {props.title && (
           <h3 className={`text-base font-semibold ${C.text}`}>{props.title}</h3>
         )}
@@ -378,7 +378,7 @@ const { registry } = defineRegistry(artifactCatalog, {
 
     // A2UI 이식: Card와 동일한 radius 8px 언어, 서피스 위 평면 처리
     Stat: ({ props }) => (
-      <div className={`rounded-lg border ${C.border} p-4 ${C.surface}`}>
+      <div className={`rounded-md border ${C.border} p-4 ${C.surface}`}>
         <div className={`text-xs font-medium uppercase tracking-wide ${C.muted}`}>{props.label}</div>
         <div className={`mt-1 text-2xl font-bold tracking-tight ${C.text}`}>{props.value}</div>
         {props.hint && <div className={`mt-0.5 text-xs ${C.muted}`}>{props.hint}</div>}
@@ -444,7 +444,7 @@ const { registry } = defineRegistry(artifactCatalog, {
             if (click.shouldPreventDefault) e.preventDefault();
             click.emit();
           }}
-          className={`inline-block rounded-lg px-4 py-2 text-sm font-medium transition-colors ${variants[props.variant] ?? variants.secondary}`}
+          className={`inline-block rounded px-4 py-2 text-sm font-medium transition-colors ${variants[props.variant] ?? variants.secondary}`}
         >
           {props.label}
         </a>
