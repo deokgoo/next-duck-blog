@@ -31,11 +31,20 @@ export async function generateMetadata({
         url: `${SITE_URL}/artifact/${slug}`,
         siteName: 'duckblog',
         type: 'website',
+        images: [
+          {
+            url: `${SITE_URL}/og/artifact.png`,
+            width: 1200,
+            height: 630,
+            alt: title,
+          },
+        ],
       },
       twitter: {
-        card: 'summary',
+        card: 'summary_large_image',
         title,
         description: summary || undefined,
+        images: [`${SITE_URL}/og/artifact.png`],
       },
     };
   } catch {
