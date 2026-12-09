@@ -88,6 +88,21 @@ export const getPostBySlug = cache((slug: string) =>
   )()
 );
 
+// 캐시 미경유 조회: admin 편집기처럼 항상 최신 상태(집필 사이클 상태 포함)가 필요한 곳에서 사용.
+// CLI(studio.mjs)가 상태를 바꿔도 unstable_cache가 구データを 반환하는 문제를 회피한다.
+export async function getPostBySlugUncached(slug: string): Promise<Post | null> {
+  if (!db) return null;
+  try {
+    const snapshot = await db.collection('posts').where('slug', '==', slug).limit(1).get();
+    if (snapshot.empty) return null;
+    const post = normalizePostData(snapshot.docs[0].data());
+    return post.status === 'deleted' ? null : post;
+  } catch (error) {
+    console.error(`Error fetching post by slug "${slug}" (uncached):`, error);
+    return null;
+  }
+}
+
 // Pattern: cache((param) => unstable_cache(fn, [key], { tags })()) — parameterized
 export const getAuthorBySlug = cache((slug: string) =>
   unstable_cache(

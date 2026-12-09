@@ -94,20 +94,30 @@ export default function AdminListClient() {
   const filteredPosts = posts.filter((post) => {
     if (activeTab === 'all') return post.status !== 'deleted';
     if (activeTab === 'published') return post.status === 'published';
-    if (activeTab === 'draft') return post.status === 'draft';
+    if (activeTab === 'draft')
+      return post.status !== 'published' && post.status !== 'deleted';
     return post.status !== 'deleted';
   });
 
+  // 집필 사이클 상태 (draft와 동일하게 "미전시" 탭에 묶임)
+  const WRITING_STATUSES = ['ai-polishing', 'human-review', 'approved'] as const;
+
   const getDisplayStatus = (post: Post) => {
     if (post.status === 'draft') return 'draft';
+    if (post.status === 'ai-polishing') return 'ai-polishing';
+    if (post.status === 'human-review') return 'human-review';
+    if (post.status === 'approved') return 'approved';
     if (new Date(post.date).getTime() > Date.now()) return 'scheduled';
     return 'published';
   };
 
   const toggleStatus = async (post: Post) => {
     try {
-      // If draft, switch to published. If published/scheduled, switch to draft.
-      const newStatus = post.status === 'draft' ? 'published' : 'draft';
+      // 집필 사이클 상태에서는 게시로 승격, 그 외에는 draft/published 토글
+      const newStatus =
+        post.status === 'draft' || (WRITING_STATUSES as readonly string[]).includes(post.status || '')
+          ? 'published'
+          : 'draft';
 
       const res = await fetch('/api/blog/status', {
         method: 'POST',
@@ -261,6 +271,40 @@ export default function AdminListClient() {
                         >
                           <span className="mr-1 h-1.5 w-1.5 rounded-full bg-gray-400"></span>
                           비전시 (Draft)
+                        </button>
+                      )}
+                      {(getDisplayStatus(post) === 'ai-polishing' ||
+                        getDisplayStatus(post) === 'human-review' ||
+                        getDisplayStatus(post) === 'approved') && (
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            toggleStatus(post);
+                          }}
+                          className={`inline-flex shrink-0 whitespace-nowrap items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                            getDisplayStatus(post) === 'ai-polishing'
+                              ? 'border-blue-300 bg-blue-50 text-blue-700 hover:bg-blue-100 dark:border-blue-600/50 dark:bg-blue-900/20 dark:text-blue-400 dark:hover:bg-blue-900/40'
+                              : getDisplayStatus(post) === 'human-review'
+                                ? 'border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-600/50 dark:bg-amber-900/20 dark:text-amber-400 dark:hover:bg-amber-900/40'
+                                : 'border-purple-300 bg-purple-50 text-purple-700 hover:bg-purple-100 dark:border-purple-600/50 dark:bg-purple-900/20 dark:text-purple-400 dark:hover:bg-purple-900/40'
+                          }`}
+                          title="클릭하면 전시로 승격됩니다"
+                        >
+                          <span
+                            className={`mr-1 h-1.5 w-1.5 rounded-full ${
+                              getDisplayStatus(post) === 'ai-polishing'
+                                ? 'bg-blue-500'
+                                : getDisplayStatus(post) === 'human-review'
+                                  ? 'bg-amber-500'
+                                  : 'bg-purple-500'
+                            }`}
+                          ></span>
+                          {getDisplayStatus(post) === 'ai-polishing'
+                            ? 'AI 작업 중'
+                            : getDisplayStatus(post) === 'human-review'
+                              ? '검토 대기'
+                              : '승인됨'}
                         </button>
                       )}
                       {getDisplayStatus(post) === 'scheduled' && (

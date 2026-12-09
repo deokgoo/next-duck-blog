@@ -17,7 +17,8 @@ export type Post = {
   tags: string[];
   summary: string;
   content: string;
-  status?: 'published' | 'draft' | 'deleted'; // Replaces `draft: boolean`
+  // 집필 사이클 상태: drafting(draft) → ai-polishing → human-review → approved → published
+  status?: 'published' | 'draft' | 'deleted' | 'ai-polishing' | 'human-review' | 'approved'; // Replaces `draft: boolean`
   category?: string; // 'dev' | 'travel' | 'hobby' | 'life'
   layout?: string;
   images?: string | string[];

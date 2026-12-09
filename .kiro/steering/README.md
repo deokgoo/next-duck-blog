@@ -34,6 +34,7 @@ inclusion: manual
 |---|---|---|
 | `blog-writing-tone.md` | `#blog-writing-tone` | 블로그 목표 톤 정의 — "경험을 나누는 동료 개발자의 존댓말" |
 | `humanize-korean.md` | `#humanize-korean` | AI 티 제거 실전 가이드 — 패턴 목록, 윤문 절차, 자체검증 |
+| `writing-cycle.md` | `#writing-cycle` | 집필 사이클 관리 — 상태 흐름(draft→ai-polishing→human-review→approved→published), `scripts/studio.mjs` CLI, OpenCode 세션 워크플로 |
 
 > 글 윤문 작업 시 두 파일 함께 호출 권장: `#blog-writing-tone #humanize-korean`
 
@@ -81,4 +82,7 @@ inclusion: manual
 
 # 글 수정 후 Firestore 반영
 #blog-scripts
+
+# 집필 사이클 상태/버전 관리 (터미널 OpenCode 세션)
+#writing-cycle
 ```
