@@ -33,6 +33,20 @@ export async function POST(request: NextRequest) {
       previousSlug = previousSlug.split('/').pop() || previousSlug;
     }
 
+    // 집필 사이클 상태 보존: 에디터 저장(draft=true)이 ai-polishing/human-review/approved를
+    // draft로 되돌리지 않도록 기존 상태를 유지한다. 명시적 게시(draft=false)는 허용.
+    const WRITING_CYCLE_STATUSES = ['ai-polishing', 'human-review', 'approved'];
+    let postStatus: string = metadata.draft ? 'draft' : 'published';
+    try {
+      const existingDoc = await db.collection('posts').doc(slug).get();
+      const existingStatus = existingDoc.exists ? existingDoc.data()?.status : undefined;
+      if (metadata.draft && existingStatus && WRITING_CYCLE_STATUSES.includes(existingStatus)) {
+        postStatus = existingStatus;
+      }
+    } catch (statusCheckError) {
+      console.error('기존 상태 확인 실패 (무시하고 진행):', statusCheckError);
+    }
+
     // Firestore에 저장할 데이터 구성
     const category = metadata.category || 'dev';
     const postData: Record<string, any> = {
@@ -44,7 +58,7 @@ export async function POST(request: NextRequest) {
       summary: metadata.summary || '',
       body: { code: '', raw: content },
       content: content,
-      status: metadata.draft ? 'draft' : 'published',
+      status: postStatus,
       layout: metadata.layout || 'PostLayout',
       images: metadata.images || [],
       lastmod: new Date().toISOString(),

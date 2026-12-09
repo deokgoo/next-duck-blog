@@ -11,6 +11,7 @@ import {
   FileText,
   LayoutTemplate,
   Eye,
+  History,
 } from 'lucide-react';
 import MetadataPanel from './MetadataPanel';
 import TranslationTabPanel from './TranslationTabPanel';
@@ -18,6 +19,7 @@ import MarkdownEditor from './MarkdownEditor';
 import TemplateSelector from './TemplateSelector';
 import RealPreviewModal from './RealPreviewModal';
 import SaveTemplateModal from './SaveTemplateModal';
+import StudioPanel from './StudioPanel';
 import ConfirmationModal from '@/components/ui/ConfirmationModal';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/lib/auth/AuthContext';
@@ -59,7 +61,9 @@ export default function UltimateEditor({ initialData, className = '' }: Ultimate
     date: initialData?.date || localIsoString,
     tags: initialData?.tags || [],
     summary: initialData?.summary || '',
-    draft: initialData?.status === 'draft',
+    // 집필 사이클 상태(ai-polishing 등)는 아직 전시 중이 아니므로 draft=true로 취급
+    // (새 문서는 기존 동작 유지: draft=false)
+    draft: initialData ? initialData.status !== 'published' : false,
     slug: initialData?.slug || '',
     category: initialData?.category || 'dev',
     createdAt: initialData?.createdAt || defaultDate.toISOString().split('T')[0],
@@ -86,6 +90,8 @@ export default function UltimateEditor({ initialData, className = '' }: Ultimate
   const [showTemplateSelector, setShowTemplateSelector] = useState(false);
   const [showSaveTemplateModal, setShowSaveTemplateModal] = useState(false);
   const [showPreview, setShowPreview] = useState(false);
+  const [showStudioPanel, setShowStudioPanel] = useState(false);
+  const [postStatus, setPostStatus] = useState<Post['status']>(initialData?.status);
 
   // 확인 모달 상태
   const [confirmModal, setConfirmModal] = useState<{
@@ -553,6 +559,18 @@ export default function UltimateEditor({ initialData, className = '' }: Ultimate
                   </div>
                 )}
 
+                {/* 집필 이력 패널 (기존 포스트만) */}
+                {metadata.slug && (
+                  <button
+                    onClick={() => setShowStudioPanel(true)}
+                    className="flex items-center space-x-2 rounded-lg bg-slate-100 px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                    title="집필 상태 및 대화 버전 히스토리"
+                  >
+                    <History className="h-4 w-4" />
+                    <span>집필 이력</span>
+                  </button>
+                )}
+
                 {/* 탬플릿 버튼 */}
                 <div className="flex items-center space-x-1 rounded-lg bg-slate-100 p-1 dark:bg-slate-800">
                   <button
@@ -798,6 +816,16 @@ export default function UltimateEditor({ initialData, className = '' }: Ultimate
         content={content}
         slug={metadata.slug}
       />
+
+      {/* 집필 이력 패널 */}
+      {showStudioPanel && (
+        <StudioPanel
+          slug={metadata.slug || null}
+          status={postStatus}
+          onStatusChange={(next) => setPostStatus(next)}
+          onClose={() => setShowStudioPanel(false)}
+        />
+      )}
 
       {/* 확인 모달 */}
       <ConfirmationModal

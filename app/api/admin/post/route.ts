@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getPostBySlug } from '@/lib/firestore';
+import { getPostBySlugUncached } from '@/lib/firestore';
 import { verifyAuth } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: 'Slug is required' }, { status: 400 });
         }
 
-        const post = await getPostBySlug(slug);
+        const post = await getPostBySlugUncached(slug);
 
         if (!post) {
             return NextResponse.json({ error: 'Post not found' }, { status: 404 });
