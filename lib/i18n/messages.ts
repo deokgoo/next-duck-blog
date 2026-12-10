@@ -38,6 +38,11 @@ const messages = {
     scrollToComment: '댓글로 이동',
     share: '공유',
     tableOfContents: '목차',
+
+    // 404 페이지
+    notFoundDescription: '페이지를 찾을 수 없습니다.',
+    notFoundSubtext: '하지만 걱정 마세요. 홈에서 다른 콘텐츠를 많이 찾을 수 있습니다.',
+    notFoundBackHome: '홈으로 돌아가기',
   },
   en: {
     comments: 'Comments',
@@ -73,6 +78,10 @@ const messages = {
     scrollToComment: 'Scroll to comments',
     share: 'Share',
     tableOfContents: 'Table of Contents',
+
+    notFoundDescription: "Sorry we couldn't find this page.",
+    notFoundSubtext: "But don't worry, you can find plenty of other things on our homepage.",
+    notFoundBackHome: 'Back to homepage',
   },
   jp: {
     comments: 'コメント',
@@ -108,6 +117,10 @@ const messages = {
     scrollToComment: 'コメントへ',
     share: '共有',
     tableOfContents: '目次',
+
+    notFoundDescription: 'このページは見つかりませんでした。',
+    notFoundSubtext: 'でもご安心ください。ホームで他の多くのコンテンツを見つけられます。',
+    notFoundBackHome: 'ホームへ戻る',
   },
 } as const;
 
