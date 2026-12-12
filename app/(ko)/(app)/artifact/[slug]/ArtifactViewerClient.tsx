@@ -18,7 +18,9 @@ interface ArtifactData {
 }
 
 // spec 아티팩트일 때만 로드되는 렌더러 (지연 로딩)
-const ArtifactSpecRenderer = dynamic(() => import('@/components/artifact/ArtifactSpecRenderer'), {
+const ArtifactSpecRenderer = dynamic(
+  () => import('duck-artifact-renderer').then((m) => ({ default: m.ArtifactSpecRenderer })),
+  {
   ssr: false,
   loading: () => (
     <div className="flex flex-1 items-center justify-center">

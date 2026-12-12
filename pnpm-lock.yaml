@@ -208,6 +208,9 @@ importers:
       cross-env:
         specifier: ^7.0.3
         version: 7.0.3
+      duck-artifact-renderer:
+        specifier: file:/Users/deokgoo/Documents/develop/duck-artifact-renderer/duck-artifact-renderer-0.1.0.tgz
+        version: file:../duck-artifact-renderer/duck-artifact-renderer-0.1.0.tgz(@json-render/core@0.23.2(zod@4.6.7))(@json-render/react@0.23.2(react@19.2.4)(zod@4.6.7))(chart.js@4.6.2)(mermaid@11.12.0(supports-color@9.4.0))(react@19.2.4)(zod@4.6.7)
       esbuild:
         specifier: 0.20.2
         version: 0.20.2
@@ -3970,6 +3973,22 @@ packages:
   dotenv@8.6.0:
     resolution: {integrity: sha512-IrPdXQsk2BbzvCBGBOTmmSH5SodmqZNt4ERAZDmW4CT+tL8VtvinqywuANaFu4bOMWki16nqf0e4oC0QIaDr/g==}
     engines: {node: '>=10'}
+
+  duck-artifact-renderer@file:../duck-artifact-renderer/duck-artifact-renderer-0.1.0.tgz:
+    resolution: {integrity: sha512-R7Cu2+Zh2SiYvWK5oJMwQ8m1rAjsd4WQA5PQFqdgrEDWXT4bJhhFzD1MeRdg+BytaQw8U0ieV5GWwAqcQuX5MA==, tarball: file:../duck-artifact-renderer/duck-artifact-renderer-0.1.0.tgz}
+    version: 0.1.0
+    peerDependencies:
+      '@json-render/core': '>=0.23.0'
+      '@json-render/react': '>=0.23.0'
+      chart.js: '*'
+      mermaid: '*'
+      react: '>=18'
+      zod: '>=3'
+    peerDependenciesMeta:
+      chart.js:
+        optional: true
+      mermaid:
+        optional: true
 
   dunder-proto@1.0.1:
     resolution: {integrity: sha512-KIN/nDJBQRcXw0MLVhZE9iQHmG68qAVIBg9CqmUYjmQIhgij9U5MFvrqkUL5FbtyyzZuOeOt0zdeRe4UY7ct+A==}
@@ -11337,6 +11356,16 @@ snapshots:
   dotenv@17.3.1: {}
 
   dotenv@8.6.0: {}
+
+  duck-artifact-renderer@file:../duck-artifact-renderer/duck-artifact-renderer-0.1.0.tgz(@json-render/core@0.23.2(zod@4.6.7))(@json-render/react@0.23.2(react@19.2.4)(zod@4.6.7))(chart.js@4.6.2)(mermaid@11.12.0(supports-color@9.4.0))(react@19.2.4)(zod@4.6.7):
+    dependencies:
+      '@json-render/core': 0.23.2(zod@4.6.7)
+      '@json-render/react': 0.23.2(react@19.2.4)(zod@4.6.7)
+      react: 19.2.4
+      zod: 4.6.7
+    optionalDependencies:
+      chart.js: 4.6.2
+      mermaid: 11.12.0(supports-color@9.4.0)
 
   dunder-proto@1.0.1:
     dependencies:
