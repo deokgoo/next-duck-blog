@@ -49,7 +49,7 @@ fs.mkdirSync(path.dirname(outFile), { recursive: true });
 // 1) 렌더러 번들 (esbuild)
 const entry = `
 import { createRoot } from 'react-dom/client';
-import { ArtifactSpecRenderer } from 'duck-artifact-renderer';
+import { ArtifactSpecRenderer } from 'artifact-renderer';
 const data = document.getElementById('spec-data');
 const spec = JSON.parse(data ? data.textContent : '{}');
 createRoot(document.getElementById('root')).render(<ArtifactSpecRenderer spec={spec} />);
@@ -82,7 +82,7 @@ fs.writeFileSync(
   `module.exports = {
   darkMode: 'class',
   content: [
-    '${path.join(ROOT, 'node_modules/duck-artifact-renderer/dist/**/*.js').replace(/\\/g, '/')}',
+    '${path.join(ROOT, 'node_modules/artifact-renderer/dist/**/*.js').replace(/\\/g, '/')}',
   ],
   theme: { extend: {} },
   plugins: [],

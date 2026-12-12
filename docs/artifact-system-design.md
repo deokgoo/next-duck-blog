@@ -57,7 +57,7 @@ Firestore `artifacts` 컬렉션, 문서 ID = slug(8자리 랜덤):
 | 파일 | 역할 |
 |---|---|
 | `lib/artifacts.ts` | 타입 + slug 생성 + `artifactKind()` + `toMeta()` |
-| `duck-artifact-renderer` (npm) | 커스텀 카탈로그(17개 컴포넌트, zod props 스키마) + spec 렌더러 (tailwind 3.4 스타일, 다크모드 지원) — 외부 저장소 `github.com/deokgoo/duck-artifact-renderer` |
+| `artifact-renderer` (npm) | 커스텀 카탈로그(17개 컴포넌트, zod props 스키마) + spec 렌더러 (tailwind 3.4 스타일, 다크모드 지원) — 외부 저장소 `github.com/deokgoo/artifact-renderer` |
 | `lib/auth/serverAuth.ts` | `requireAdmin` — 토큰 검증 + `NEXT_PUBLIC_ADMIN_EMAILS` 화이트리스트 |
 | `app/api/artifacts/route.ts` | GET 목록(관리자), POST 생성(관리자) |
 | `app/api/artifacts/[slug]/route.ts` | GET 단건(public 자유/private 관리자), PUT·DELETE(관리자) |
