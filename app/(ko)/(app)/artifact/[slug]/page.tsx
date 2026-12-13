@@ -5,7 +5,7 @@ import ArtifactViewerClient from './ArtifactViewerClient';
 
 const SITE_URL = 'https://duckblog.dev';
 
-// SSR 메타: summary/description → og 태그 (공개 아티팩트만, 실패해도 본문 렌더에 영향 없음)
+// SSR 메타: title/summary → meta description + og 태그 (visibility 무관, AI 크롤러 가독성)
 export async function generateMetadata({
   params,
 }: {
@@ -16,9 +16,6 @@ export async function generateMetadata({
     const doc = await db.collection(ARTIFACTS_COLLECTION).doc(slug).get();
     if (!doc.exists) return { title: '아티팩트', robots: { index: false, follow: false } };
     const d = doc.data() as { title?: string; summary?: string; description?: string; visibility?: string };
-    if (d.visibility === 'private') {
-      return { title: '아티팩트', robots: { index: false, follow: false } };
-    }
     const title = d.title ? `${d.title} — 아티팩트` : '아티팩트';
     const summary = (d.summary || d.description || '').trim();
     return {

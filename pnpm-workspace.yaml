@@ -8,3 +8,6 @@ allowBuilds:
   "protobufjs": true
   "sharp": true
   "unrs-resolver": true
+
+minimumReleaseAgeExclude:
+  - artifact-renderer@0.1.0
