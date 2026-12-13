@@ -52,7 +52,8 @@ export default function proxy(request: NextRequest) {
   if (acceptLanguage.toLowerCase().includes('ko')) return NextResponse.next();
 
   // 경로 보존 redirect: /blog/xxx → /{locale}/blog/xxx, /about → /{locale}/about
-  // 번역이 없는 경우 post page에서 한국어 원본으로 fallback redirect된다.
+  // 번역이 없는 포스트는 locale 페이지가 한국어 원문을 직접 렌더링한다
+  // (여기서 redirect하지 않는다 — 원본 복귀 redirect는 이 geo redirect와 루프를 만든다).
   const target = new URL(`/${targetLocale}${pathname === '/' ? '' : pathname}`, request.url);
   target.search = request.nextUrl.search;
   return NextResponse.redirect(target);

@@ -17,7 +17,7 @@ import PostBanner from '@/layouts/PostBanner';
 import PostModern from '@/layouts/PostModern';
 import { Metadata } from 'next';
 import siteMetadata from '@/data/siteMetadata';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import remarkSmartypants from 'remark-smartypants';
@@ -56,7 +56,9 @@ export async function generateLocalePostMetadata(
   if (!post || !isPostPublishedAndReady(post)) return;
 
   const localizedPost = resolvePostForLocale(post, locale);
-  if (!localizedPost) return;
+  // 번역이 없으면 페이지가 ko 원문을 렌더링한다(LocalePostPage 참고) — metadata도 원본 기준으로
+  const title = localizedPost?.title ?? post.title;
+  const summary = localizedPost?.summary ?? post.summary;
 
   const authorList = post.authors || ['default'];
   const authorDetails = await Promise.all(
@@ -89,10 +91,11 @@ export async function generateLocalePostMetadata(
   const hasJp = !!post.translations?.jp;
 
   return {
-    title: localizedPost.title,
-    description: localizedPost.summary,
+    title,
+    description: summary,
     alternates: {
-      canonical: selfUrl,
+      // 번역이 없으면 canonical은 ko 원본 (locale URL은 원본 미러 — 중복 콘텐츠 방지)
+      canonical: localizedPost ? selfUrl : koUrl,
       languages: {
         ko: koUrl,
         ...(hasEn && { en: `${siteMetadata.siteUrl}/en/blog/${category}/${slug}` }),
@@ -101,8 +104,8 @@ export async function generateLocalePostMetadata(
       },
     },
     openGraph: {
-      title: localizedPost.title,
-      description: localizedPost.summary,
+      title,
+      description: summary,
       siteName: siteMetadata.title,
       locale: locale === 'en' ? 'en_US' : locale === 'jp' ? 'ja_JP' : 'ko_KR',
       type: 'article',
@@ -114,8 +117,8 @@ export async function generateLocalePostMetadata(
     },
     twitter: {
       card: 'summary_large_image',
-      title: localizedPost.title,
-      description: localizedPost.summary,
+      title,
+      description: summary,
       images: imageList,
     },
   };
@@ -135,11 +138,17 @@ export async function LocalePostPage({
   const postItem = await getPostBySlug(slug);
   if (!postItem || postItem.status === 'deleted') return notFound();
 
-  const localizedPost = resolvePostForLocale(postItem, locale);
-  if (!localizedPost) {
-    // 번역이 없으면 한국어 원본으로 fallback (307 — SEO 안전)
-    redirect(`/blog/${category}/${slug}`);
-  }
+  const hasTranslation = !!postItem.translations?.[locale];
+  const localizedPost =
+    resolvePostForLocale(postItem, locale) ??
+    // 번역 없음 → ko 원문을 직접 렌더링.
+    // (예전 fallback redirect는 proxy.ts의 geo redirect와 루프를 만들었다: ko→en→ko→en…)
+    ({
+      ...postItem,
+      _locale: locale,
+      _originalTitle: postItem.title,
+      _originalSummary: postItem.summary,
+    });
 
   const allPosts = (await getAllPosts())
     .filter(isPostPublishedAndReady)
@@ -202,6 +211,13 @@ export async function LocalePostPage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Layout content={mainContent} authorDetails={authorDetails} next={next} prev={prev}>
+        {!hasTranslation && (
+          <div className="mb-xxl border border-v-border px-xxl py-md text-sm text-gray-500 dark:border-v-border-dark dark:text-gray-400">
+            {locale === 'en'
+              ? 'This post is not yet translated into English — showing the Korean original.'
+              : 'この投稿はまだ日本語に翻訳されていません。韓国語原文を表示します。'}
+          </div>
+        )}
         <MDXRemote
           source={post.content}
           components={components}
