@@ -17,12 +17,12 @@ const projectsData: Project[] = [
     stack: ['Next.js', 'TypeScript', 'Firebase'],
   },
   {
-    title: '2026 Osaka Trip',
+    title: 'artifact-renderer',
     description:
-      '여행 저널 PWA. 지도 기반 일정, 사진 타임라인, 오프라인 모드 지원.',
-    href: 'https://github.com/2026osaka',
-    icon: '🗓️',
-    stack: ['PWA', 'Mapbox', 'IndexedDB'],
+      'AI가 HTML 대신 JSON spec을 쓰게 하는 렌더러. 18개 컴포넌트 카탈로그로 디자인 일관성 보장, strict 스키마 검증으로 AI 출력 오류 차단. Local LLM에서도 동작하며 발행은 옵트인 어댑터로 분리.',
+    href: 'https://github.com/deokgoo/artifact-renderer',
+    icon: '📐',
+    stack: ['React', 'TypeScript', 'Zod'],
   },
   {
     title: 'MLX Local LLM',
