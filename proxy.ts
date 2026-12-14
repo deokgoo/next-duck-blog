@@ -41,7 +41,9 @@ export default function proxy(request: NextRequest) {
   if (CRAWLER_RE.test(userAgent)) return NextResponse.next();
 
   // Vercel이 주입하는 geo 헤더 (로컬 dev에서는 없음)
-  const country = request.headers.get('x-vercel-ip-country');
+  // Cloudflare 프록시 뒤에서는 x-vercel-ip-country가 엣지 위치를 반영할 수 있으므로
+  // CF-IPCountry를 우선 확인 (실제 클라이언트 국가)
+  const country = request.headers.get('cf-ipcountry') || request.headers.get('x-vercel-ip-country');
   if (!country) return NextResponse.next();
 
   const targetLocale = GEO_LOCALE_MAP[country];
