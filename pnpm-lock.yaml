@@ -200,8 +200,8 @@ importers:
         specifier: ^19.2.14
         version: 19.2.14
       artifact-renderer:
-        specifier: ^0.1.0
-        version: 0.1.0(@json-render/core@0.23.2(zod@4.6.7))(@json-render/react@0.23.2(react@19.2.4)(zod@4.6.7))(chart.js@4.6.2)(react@19.2.4)(zod@4.6.7)
+        specifier: ^0.1.8
+        version: 0.1.8(@json-render/core@0.23.2(zod@4.6.7))(@json-render/react@0.23.2(react@19.2.4)(zod@4.6.7))(chart.js@4.6.2)(react@19.2.4)(zod@4.6.7)
       autoprefixer:
         specifier: ^10.4.19
         version: 10.4.21(postcss@8.5.6)
@@ -3290,8 +3290,9 @@ packages:
     resolution: {integrity: sha512-3duEwti880xqi4eAMN8AyR4a0ByT90zoYdLlevfrvU43vb0YZwZVfxOgxWrLXXXpyugL0hNZc9G6BiB5B3nUug==}
     engines: {node: '>=8'}
 
-  artifact-renderer@0.1.0:
-    resolution: {integrity: sha512-WxaoQ2IhAH9RnjtR1FsAKR9V9hzqLzVm+/IXGdZJsBq2gIWKIc5ycXfHxx+MrZ52pl1OC7pmgBVf2m+xTxJeLw==}
+  artifact-renderer@0.1.8:
+    resolution: {integrity: sha512-Qnbw0OhoEaSdngH3WfQ60SaORtCpQRXVd1fLgrMGJxqvXL4v5eGohsASTva6Y7vi74lhnmY86R5ztXMFMYucvA==}
+    engines: {node: '>=20'}
     hasBin: true
     peerDependencies:
       '@json-render/core': '>=0.23.0'
@@ -3300,7 +3301,15 @@ packages:
       react: '>=18'
       zod: '>=3'
     peerDependenciesMeta:
+      '@json-render/core':
+        optional: true
+      '@json-render/react':
+        optional: true
       chart.js:
+        optional: true
+      react:
+        optional: true
+      zod:
         optional: true
 
   assertion-error@2.0.1:
@@ -10638,14 +10647,13 @@ snapshots:
   arrify@2.0.1:
     optional: true
 
-  artifact-renderer@0.1.0(@json-render/core@0.23.2(zod@4.6.7))(@json-render/react@0.23.2(react@19.2.4)(zod@4.6.7))(chart.js@4.6.2)(react@19.2.4)(zod@4.6.7):
-    dependencies:
+  artifact-renderer@0.1.8(@json-render/core@0.23.2(zod@4.6.7))(@json-render/react@0.23.2(react@19.2.4)(zod@4.6.7))(chart.js@4.6.2)(react@19.2.4)(zod@4.6.7):
+    optionalDependencies:
       '@json-render/core': 0.23.2(zod@4.6.7)
       '@json-render/react': 0.23.2(react@19.2.4)(zod@4.6.7)
+      chart.js: 4.6.2
       react: 19.2.4
       zod: 4.6.7
-    optionalDependencies:
-      chart.js: 4.6.2
 
   assertion-error@2.0.1: {}
 
