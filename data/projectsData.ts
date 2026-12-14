@@ -25,6 +25,14 @@ const projectsData: Project[] = [
     stack: ['React', 'TypeScript', 'Zod'],
   },
   {
+    title: 'mlx-dynamic-swapper',
+    description:
+      'MLX 모델 스왑 프록시. 36GB 메모리에서 코딩 모델(27B)과 컨텍스트 압축 모델(7B)을 0.5초 만에 전환. Hermes Agent와 연동해 100% 로컬 환경에서 작동.',
+    href: 'https://github.com/deokgoo/mlx-dynamic-swapper',
+    icon: '🔄',
+    stack: ['MLX', 'Python'],
+  },
+  {
     title: 'MLX Local LLM',
     description:
       'Mac에서 돌아가는 OpenAI 호환 로컬 LLM 서버. Hermes Agent에 연동.',
