@@ -73,7 +73,7 @@ json-render 스펙 아티팩트의 저장 형식, 카탈로그 스키마, 알려
 
 1. 로컬에 `~/artifacts/{name}/spec.json` 작성
 2. 미리보기: `node scripts/artifact-preview.mjs` → `~/artifacts/_preview/`의 정적 HTML을 브라우저로 확인
-3. 발행: `node scripts/artifact.mjs publish --slug {slug} --spec {path} --title "..." --summary "..." --visibility public`
-4. 수정: `node scripts/artifact.mjs update --slug {slug} --spec {path}` (Firestore는 최신본만 갱신, 이력 로컬 유지)
+3. 발행: `node "$CLI" create --kind spec --slug {slug} --spec {path} --title "..." --summary "..." --visibility public` (`$CLI`는 `~/.config/artifact/config.json`의 `cli`에서 해석)
+4. 수정: `node "$CLI" update --slug {slug} --spec {path}` (Firestore는 최신본만 갱신, 이력 로컬 유지)
 
 검증 원칙: 발행 후 브라우저에서 직접 렌더 확인(콘솔 에러 0 + 내용 스냅샷). `ok: true` 응답만 믿지 않는다.
