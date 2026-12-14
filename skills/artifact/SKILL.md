@@ -53,11 +53,12 @@ HTML 작성 기준 — **무게 최소화 원칙**:
 
 ### 3. 발행 (Firestore CLI 스크립트)
 
-발행은 **이르게** 한다 — 링크를 확보한 뒤 수정하며 다듬는다. `$REPO`는 next-duck-blog 저장소 루트 (이 스킬과 같은 저장소):
+발행은 **이르게** 한다 — 링크를 확보한 뒤 수정하며 다듬는다. `$CLI`는 `~/.config/artifact/config.json`의 `cli` 키에서 해석 (`ARTIFACT_PUBLISH_CLI` 환경변수가 우선):
 
 ```bash
-REPO=/path/to/next-duck-blog
-node "$REPO/scripts/artifact.mjs" create \
+CLI="${ARTIFACT_PUBLISH_CLI:-$(node -p "require(process.env.HOME+'/.config/artifact/config.json').cli||''")}"
+CLI="${CLI/#\~/$HOME}"   # ~ 확장
+node "$CLI" create \
   --file ~/artifacts/{slug}/index.html \
   --title "제목" \
   --visibility public \
@@ -80,7 +81,7 @@ node "$REPO/scripts/artifact.mjs" create \
 ```bash
 cp ~/artifacts/{slug}/index.html ~/artifacts/{slug}/versions/v{N}.html
 # ... index.html 편집 ...
-node "$REPO/scripts/artifact.mjs" update \
+node "$CLI" update \
   --slug {slug} --file ~/artifacts/{slug}/index.html [--title ...] [--visibility public|private]
 ```
 
@@ -101,7 +102,7 @@ node "$REPO/scripts/artifact.mjs" update \
 ## 관리 명령
 
 ```bash
-SCRIPT=/path/to/next-duck-blog/scripts/artifact.mjs
+SCRIPT="$CLI"   # config 해석 재사용
 node "$SCRIPT" list                          # 목록 (html 제외)
 node "$SCRIPT" get --slug {slug}             # html 포함 전체 조회
 node "$SCRIPT" update --slug {slug} [--file ...] [--title ...] [--visibility public|private]
@@ -112,7 +113,7 @@ node "$SCRIPT" delete --slug {slug}
 
 ## 주의
 
-- Firestore 인증정보는 `.env.local`에만 있다. 스크립트가 자동 로드하므로 별도 처리 불필요.
+- Firestore 인증정보는 전역 환경변수(`FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, `FIREBASE_DATABASE_ID`)로 주입된다 — `~/.zshenv`에 설정되어 있으므로 별도 처리 불필요.
 - 삭제는 즉시 반영된다 (캐시 없음).
 - 배포 전에는 Vercel 수동 배포가 필요할 수 있다 — API/페이지 코드가 아직 프로덕션에 없으면 404일 수 있음. 이 경우 사용자에게 Vercel 배포를 요청한다.
-- **spec 아티팩트(`kind: 'spec'`) 사용 가능** — json-render 기반. `scripts/artifact.mjs update --slug {slug} --spec {json}`로 적용. 기본은 spec(구조화·경량·상태 바인딩), 자유로운 커스텀 레이아웃이 필요할 때만 html. 스펙 포맷과 17개 컴포넌트 목록은 `references/spec-format.md` 참고.
+- **spec 아티팩트(`kind: 'spec'`) 사용 가능** — json-render 기반. `cli/publish.mjs update --slug {slug} --spec {json}`로 적용. 기본은 spec(구조화·경량·상태 바인딩), 자유로운 커스텀 레이아웃이 필요할 때만 html. 스펙 포맷과 17개 컴포넌트 목록은 `references/spec-format.md` 참고.

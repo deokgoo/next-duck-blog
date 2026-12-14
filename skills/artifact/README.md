@@ -1,7 +1,7 @@
 # Artifact 스킬 (OpenCode Agent Skill)
 
 아티팩트(json-render spec) 작성·발행 워크플로를 LLM 에이전트에게 가르치는 스킬.
-이 저장소의 아티팩트 시스템(`scripts/artifact.mjs`, `lib/artifactCatalog.ts`)과 짝을 이룬다.
+이 저장소의 아티팩트 시스템(`lib/artifactCatalog.ts`)과 짝을 이룬다. 발행 CLI는 비공개 개인 인프라로 운영된다 (`~/.config/artifact/publish.mjs`).
 
 ## 구성
 
