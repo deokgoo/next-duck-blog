@@ -12,6 +12,7 @@ export type PostTranslations = {
 export type Post = {
   slug: string;
   title: string;
+  subtitle?: string; // 부제 (h1 아래 한 줄, 선택)
   date: string; // Publish Time (전시 시작 시간)
   createdAt?: string; // Written Date (작성 날짜)
   tags: string[];

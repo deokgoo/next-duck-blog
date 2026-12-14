@@ -34,7 +34,7 @@ interface LayoutProps {
 }
 
 export default function PostLayout({ content, authorDetails, next, prev, relatedPosts, children }: LayoutProps) {
-  const { slug, date, title, tags, createdAt } = content;
+  const { slug, date, title, subtitle, tags, createdAt } = content;
   const displayDate = createdAt || date;
   const path = `blog/${slug}`;
   const basePath = 'blog';
@@ -61,6 +61,11 @@ export default function PostLayout({ content, authorDetails, next, prev, related
               </dl>
               <div>
                 <PageTitle>{title}</PageTitle>
+                {subtitle && (
+                  <p className="mt-3 text-lg text-ink-2 dark:text-gray-400 sm:text-xl">
+                    {subtitle}
+                  </p>
+                )}
               </div>
               <div className="pt-md">
                 <PostHeaderEngagement slug={slug} title={title} />
