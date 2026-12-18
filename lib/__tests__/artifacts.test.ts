@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toMeta, canUseRenderedCache, resolveCacheVerdict } from '@/lib/artifacts';
+import { toMeta, canUseRenderedCache, resolveCacheVerdict, isExpired, computeTtlUpdate, TTL_PRESETS } from '@/lib/artifacts';
 import {
   specHash,
   renderedCacheBytes,
@@ -30,6 +30,19 @@ describe('toMeta', () => {
     expect(meta).not.toHaveProperty('renderedHtml');
     // 메타에는 남아도 되는 필드
     expect(meta).toMatchObject({ id: 'abc12345', title: '테스트', kind: 'spec', specHash: 'deadbeef' });
+  });
+
+  it('favorite/expiresAt은 메타에 그대로 남는다 (목록 필터·배지용)', () => {
+    const meta = toMeta({
+      id: 'abc12345',
+      title: '테스트',
+      favorite: true,
+      expiresAt: 1700000000000,
+      visibility: 'public',
+      createdAt: 1,
+      updatedAt: 2,
+    });
+    expect(meta).toMatchObject({ favorite: true, expiresAt: 1700000000000 });
   });
 });
 
@@ -222,5 +235,62 @@ describe('resolveCacheVerdict', () => {
     expect(resolveCacheVerdict(artifact, { id: 'doc-b', specHash: 'hash-a', ok: true })).toBe('pending');
     // 같은 slug라도 spec이 바뀌면(specHash 불일치) 판정 무시
     expect(resolveCacheVerdict(artifact, { id: 'doc-a', specHash: 'hash-b', ok: true })).toBe('pending');
+  });
+});
+
+describe('isExpired', () => {
+  const now = 1_700_000_000_000;
+
+  it('expiresAt 미설정 = 무한 → 만료 아님', () => {
+    expect(isExpired({}, now)).toBe(false);
+    expect(isExpired({ expiresAt: undefined }, now)).toBe(false);
+  });
+
+  it('미래 시각 → 아직 만료 아님', () => {
+    expect(isExpired({ expiresAt: now + 1 }, now)).toBe(false);
+  });
+
+  it('경계(현재 시각과 동일)와 과거 → 만료', () => {
+    expect(isExpired({ expiresAt: now }, now)).toBe(true);
+    expect(isExpired({ expiresAt: now - 1 }, now)).toBe(true);
+  });
+
+  it('null은 typeof number가 아니므로 만료 아님 (무한 전환 관례)', () => {
+    expect(isExpired({ expiresAt: null as unknown as number }, now)).toBe(false);
+  });
+});
+
+describe('computeTtlUpdate', () => {
+  const now = 1_700_000_000_000;
+
+  it('ttlHours 키 없음 → 변경 없음', () => {
+    expect(computeTtlUpdate({}, now)).toEqual({ updates: {} });
+    expect(computeTtlUpdate({ title: 'x' }, now)).toEqual({ updates: {} });
+  });
+
+  it('ttlHours null → 무한 전환 (expiresAt = null)', () => {
+    expect(computeTtlUpdate({ ttlHours: null }, now)).toEqual({ updates: { expiresAt: null } });
+  });
+
+  it('양의 정수 시간 → 지금부터 N시간 후 만료 시각', () => {
+    expect(computeTtlUpdate({ ttlHours: 24 }, now)).toEqual({ updates: { expiresAt: now + 24 * 3_600_000 } });
+    expect(computeTtlUpdate({ ttlHours: 1 }, now)).toEqual({ updates: { expiresAt: now + 3_600_000 } });
+  });
+
+  it('비정상 입력 → 오류', () => {
+    for (const bad of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '24', true]) {
+      const r = computeTtlUpdate({ ttlHours: bad }, now);
+      expect('error' in r).toBe(true);
+    }
+  });
+});
+
+describe('TTL_PRESETS', () => {
+  it('첫 항목은 무한(null), 나머지는 양의 시간', () => {
+    expect(TTL_PRESETS[0].hours).toBeNull();
+    for (const p of TTL_PRESETS.slice(1)) {
+      expect(typeof p.hours).toBe('number');
+      expect(p.hours!).toBeGreaterThan(0);
+    }
   });
 });

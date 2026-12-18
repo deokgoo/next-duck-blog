@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
 import { requireAdmin } from '@/lib/auth/serverAuth';
-import { ARTIFACTS_COLLECTION, Artifact } from '@/lib/artifacts';
+import { ARTIFACTS_COLLECTION, Artifact, computeTtlUpdate, isExpired } from '@/lib/artifacts';
 import { computeCacheUpdates } from '@/lib/artifactHash';
 
 // 단일 아티팩트 조회: public은 누구나, private은 관리자만
@@ -19,6 +19,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     if (artifact.visibility === 'private') {
       const admin = await requireAdmin(request);
       if (!admin.ok) return admin.response;
+    }
+
+    // lazy 만료: 조회 시점에 만료됐으면 삭제하고 404 (뷰어 페이지와 동일 규칙)
+    if (isExpired(artifact)) {
+      await doc.ref.delete();
+      return NextResponse.json({ error: 'Expired' }, { status: 404 });
     }
 
     return NextResponse.json(artifact);
@@ -50,6 +56,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
     if (typeof body.html === 'string') updates.html = body.html;
     if (body.kind === 'spec' || body.kind === 'html') updates.kind = body.kind;
+    if (typeof body.favorite === 'boolean') updates.favorite = body.favorite;
+
+    // TTL: ttlHours null = 무한 전환, 양의 수 = 지금부터 N시간 후 만료
+    const ttl = computeTtlUpdate(body, updates.updatedAt as number);
+    if ('error' in ttl) {
+      return NextResponse.json({ error: ttl.error }, { status: 400 });
+    }
+    Object.assign(updates, ttl.updates);
 
     // spec/renderedHtml 원자 교체 + 캐시 무효화 규칙 (ADR 0008)
     const current = doc.data() as Artifact;
