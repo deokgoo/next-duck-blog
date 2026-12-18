@@ -10,4 +10,4 @@ allowBuilds:
   "unrs-resolver": true
 
 minimumReleaseAgeExclude:
-  - artifact-renderer@0.1.0 || 0.1.8
+  - artifact-renderer@0.1.0 || 0.1.8 || 0.2.0
