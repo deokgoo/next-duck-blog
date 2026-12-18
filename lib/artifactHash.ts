@@ -44,7 +44,7 @@ export function computeCacheUpdates(input: {
   now: number;
 }): { updates?: Record<string, unknown>; error?: string } {
   const { currentSpec, newSpec, newRenderedHtml, rendererVersion, now } = input;
-  if (!newSpec && !newRenderedHtml) return {};
+  if (!newSpec && !newRenderedHtml) return { updates: {} };
 
   const finalSpec = newSpec ?? currentSpec;
   const finalRenderedHtml = newRenderedHtml ?? null;
