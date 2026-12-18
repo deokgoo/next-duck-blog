@@ -44,6 +44,10 @@ export function computeCacheUpdates(input: {
   now: number;
 }): { updates?: Record<string, unknown>; error?: string } {
   const { currentSpec, newSpec, newRenderedHtml, rendererVersion, now } = input;
+  // 빈 문자열은 명시적 거부 (PR #97 review): falsy로 취급하면 캐시 무효화 없이
+  // 성공 응답이 나가 낡은 renderedHtml이 계속 서빙된다.
+  if (newSpec === '') return { error: 'spec must be a non-empty string' };
+  if (newRenderedHtml === '') return { error: 'renderedHtml must be a non-empty string' };
   if (!newSpec && !newRenderedHtml) return { updates: {} };
 
   const finalSpec = newSpec ?? currentSpec;

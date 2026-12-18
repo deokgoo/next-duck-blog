@@ -62,14 +62,28 @@ function specHash(spec) {
   return createHash('sha256').update(spec, 'utf8').digest('hex');
 }
 
+/**
+ * 시맨틱 버전 비교 (a >= b). prerelease(예: '0.2.0-beta')는 같은 코어에서
+ * release보다 낮게 취급한다. 파싱 실패(NaN 등)는 통과시키지 않는다 (PR #97 review).
+ */
 function versionGte(a, b) {
-  const pa = a.split('.').map(Number);
-  const pb = b.split('.').map(Number);
+  const parse = (v) => {
+    const m = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?$/.exec(String(v).trim());
+    if (!m) return null;
+    return { core: [Number(m[1]), Number(m[2]), Number(m[3])], pre: m[4] ?? null };
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  if (!pa || !pb) return false;
   for (let i = 0; i < 3; i++) {
-    if ((pa[i] || 0) > (pb[i] || 0)) return true;
-    if ((pa[i] || 0) < (pb[i] || 0)) return false;
+    if (pa.core[i] !== pb.core[i]) return pa.core[i] > pb.core[i];
   }
-  return true;
+  if (pa.pre === pb.pre) return true;
+  // 코어가 같으면 prerelease < release
+  if (pa.pre === null) return true;
+  if (pb.pre === null) return false;
+  // prerelease끼리는 문자열 비교 (단순화)
+  return pa.pre >= pb.pre;
 }
 
 /** 프로젝트 로컬 artifact-build CLI 해석 + 버전 게이트 */

@@ -45,14 +45,19 @@ export function toMeta(doc: { id: string } & Record<string, unknown>): ArtifactM
 /**
  * renderedHtml 캐시 사용 가능 여부 (존재 검사만).
  * 해시 일치는 클라이언트에서 별도로 검증하며, 실패하면 렌더러 폴백으로 이어진다 (ADR 0008).
+ * spec이 비어 있으면(문서 손상) 캐시 판정에서 제외한다 — 빈 문자열의 해시면
+ * verifySpecHash('')가 우연히 일치해 검증 없는 renderedHtml이 서빙될 수 있다 (PR #97 review).
  */
 export function canUseRenderedCache(a: {
   kind?: string;
+  spec?: string;
   renderedHtml?: string;
   specHash?: string;
 }): boolean {
   return (
     a.kind === 'spec' &&
+    typeof a.spec === 'string' &&
+    a.spec.length > 0 &&
     typeof a.renderedHtml === 'string' &&
     a.renderedHtml.length > 0 &&
     typeof a.specHash === 'string' &&

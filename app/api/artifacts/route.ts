@@ -41,6 +41,17 @@ export async function POST(request: NextRequest) {
     if (!title) {
       return NextResponse.json({ error: 'title is required' }, { status: 400 });
     }
+    // 타입 검증 (PR #97 review): 잘못된 타입은 조용히 무시하지 않고 400으로 거부한다.
+    // 비문자열 spec/renderedHtml이 Buffer.byteLength까지 도달하면 500이 된다.
+    if (spec !== undefined && typeof spec !== 'string') {
+      return NextResponse.json({ error: 'spec must be a string' }, { status: 400 });
+    }
+    if (renderedHtml !== undefined && (typeof renderedHtml !== 'string' || renderedHtml === '')) {
+      return NextResponse.json({ error: 'renderedHtml must be a non-empty string' }, { status: 400 });
+    }
+    if (rendererVersion !== undefined && typeof rendererVersion !== 'string') {
+      return NextResponse.json({ error: 'rendererVersion must be a string' }, { status: 400 });
+    }
 
     // slug: 지정 있으면 사용(충돌 시 409), 없으면 유일할 때까지 생성
     let slug = body.slug || '';

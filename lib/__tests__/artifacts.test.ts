@@ -152,6 +152,16 @@ describe('computeCacheUpdates', () => {
     expect(updates).toEqual({});
   });
 
+  it('빈 문자열 spec/renderedHtml은 명시적 거부 (PR #97 review)', () => {
+    // falsy로 취급하면 캐시 무효화 없이 성공 → 낡은 renderedHtml이 계속 서빙되는 문제
+    const spec = computeCacheUpdates({ currentSpec: specV1, newSpec: '', now });
+    expect(spec.error).toContain('non-empty');
+    expect(spec.updates).toBeUndefined();
+    const html = computeCacheUpdates({ currentSpec: specV1, newSpec: specV1, newRenderedHtml: '', now });
+    expect(html.error).toContain('non-empty');
+    expect(html.updates).toBeUndefined();
+  });
+
   it('rendererVersion 없으면 null', () => {
     const { updates } = computeCacheUpdates({ newSpec: specV1, newRenderedHtml: html, now });
     expect(updates).toMatchObject({ rendererVersion: null });
@@ -159,8 +169,8 @@ describe('computeCacheUpdates', () => {
 });
 
 describe('canUseRenderedCache', () => {
-  it('kind=spec + renderedHtml + specHash 존재 → true', () => {
-    expect(canUseRenderedCache({ kind: 'spec', renderedHtml: '<html></html>', specHash: 'abc' })).toBe(true);
+  it('kind=spec + spec + renderedHtml + specHash 존재 → true', () => {
+    expect(canUseRenderedCache({ kind: 'spec', spec: '{"root":"Stack","v":1}', renderedHtml: '<html></html>', specHash: 'abc' })).toBe(true);
   });
 
   it('renderedHtml 없거나 specHash 없거나 빈 문자열 → false', () => {
@@ -173,6 +183,13 @@ describe('canUseRenderedCache', () => {
   it('kind=html 또는 미지정 → false', () => {
     expect(canUseRenderedCache({ kind: 'html', renderedHtml: '<html></html>', specHash: 'abc' })).toBe(false);
     expect(canUseRenderedCache({ renderedHtml: '<html></html>', specHash: 'abc' })).toBe(false);
+  });
+
+  it('spec이 없거나 빈 문자열 → false (PR #97 review)', () => {
+    // 빈 문자열의 해시면 verifySpecHash('')가 우연히 일치해 검증 없는 캐시가 서빙될 수 있다
+    expect(canUseRenderedCache({ kind: 'spec', renderedHtml: '<html></html>', specHash: 'abc' })).toBe(false);
+    expect(canUseRenderedCache({ kind: 'spec', spec: '', renderedHtml: '<html></html>', specHash: 'abc' })).toBe(false);
+    expect(canUseRenderedCache({ kind: 'spec', spec: '{"root":"Stack","v":1}', renderedHtml: '<html></html>', specHash: 'abc' })).toBe(true);
   });
 });
 
