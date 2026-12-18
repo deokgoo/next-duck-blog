@@ -5,10 +5,10 @@
  *
  * 사용법:
  *   node scripts/artifact.mjs create --file <html파일> --title "제목" [--slug <slug>] [--visibility public|private] [--description "설명"] [--summary "한줄요약"]
- *   node scripts/artifact.mjs create --kind spec --spec <json파일> --title "제목" [--summary "한줄요약"] [...]
+ *   node scripts/artifact.mjs create --kind spec --spec <json파일> --title "제목" [--summary "한줄요약"] [--rendered-html <html파일> --renderer-version <버전>] [...]
  *   node scripts/artifact.mjs list
  *   node scripts/artifact.mjs get --slug <slug>            # html/spec 포함 JSON 출력
- *   node scripts/artifact.mjs update --slug <slug> [--file <html파일>] [--spec <json파일>] [--title "제목"] [--summary "한줄요약"] [--description "설명"] [--visibility public|private]
+ *   node scripts/artifact.mjs update --slug <slug> [--file <html파일>] [--spec <json파일>] [--rendered-html <html파일> --renderer-version <버전>] [--title "제목"] [--summary "한줄요약"] [--description "설명"] [--visibility public|private]
  *   node scripts/artifact.mjs delete --slug <slug>
  *
  * 출력: JSON (stdin이 아닌 stdout). create는 { id, url } 반환.
@@ -18,13 +18,26 @@ import admin from 'firebase-admin';
 import { getFirestore } from 'firebase-admin/firestore';
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
+import { createHash } from 'node:crypto';
 import path from 'path';
 import fs from 'fs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const { config: dotenvConfig } = require('dotenv');
-dotenvConfig({ path: path.join(__dirname, '../.env.local') });
+dotenvConfig({ path: path.join(__dirname, '../.env.local'), quiet: true });
+
+const missing = ['FIREBASE_PROJECT_ID', 'FIREBASE_CLIENT_EMAIL', 'FIREBASE_PRIVATE_KEY'].filter(
+  (k) => !process.env[k]
+);
+if (missing.length) {
+  console.error(
+    JSON.stringify({
+      error: `missing firebase env vars: ${missing.join(', ')} — .env.local 또는 ~/.zshenv에 설정되어 있어야 한다.`,
+    })
+  );
+  process.exit(1);
+}
 
 admin.initializeApp({
   credential: admin.credential.cert({
@@ -36,6 +49,25 @@ admin.initializeApp({
 
 const db = getFirestore(admin.app(), process.env.FIREBASE_DATABASE_ID || '(default)');
 const COLLECTION = 'artifacts';
+
+/** lib/artifactHash.ts의 RENDERED_CACHE_MAX_BYTES와 동일한 값 (ADR 0008) */
+const RENDERED_CACHE_MAX_BYTES = 900_000;
+
+/** lib/artifactHash.ts의 specHash와 동일한 알고리즘 (SHA-256 hex) — 테스트로 동등성 고정 */
+function specHash(spec) {
+  return createHash('sha256').update(spec, 'utf8').digest('hex');
+}
+
+function renderedCacheSizeOk(spec, renderedHtml) {
+  return Buffer.byteLength(spec, 'utf8') + Buffer.byteLength(renderedHtml, 'utf8') <= RENDERED_CACHE_MAX_BYTES;
+}
+
+/** 옵션 파일 읽기 — 값 없이 플래그만 넘긴 경우 명확한 오류 */
+function readOptFile(value, flag) {
+  if (value === undefined || value === null || value === false) return null;
+  if (value === true) throw new Error(`${flag} requires a file path`);
+  return fs.readFileSync(value, 'utf8');
+}
 
 function parseArgs(argv) {
   const args = { _: [] };
@@ -91,9 +123,15 @@ async function main() {
       if (!args.spec) throw new Error('create with --kind spec requires --spec <json파일>');
       const specRaw = fs.readFileSync(args.spec, 'utf8');
       JSON.parse(specRaw); // 유효한 JSON인지 검증
+      const renderedRaw = readOptFile(args['rendered-html'], '--rendered-html');
+      if (renderedRaw && !renderedCacheSizeOk(specRaw, renderedRaw)) {
+        throw new Error(
+          `spec + renderedHtml exceeds ${RENDERED_CACHE_MAX_BYTES} bytes — bundle-mode output?`
+        );
+      }
       const slug = await uniqueSlug(args.slug);
       const now = Date.now();
-      await db.collection(COLLECTION).doc(slug).set({
+      const data = {
         title: args.title,
         kind: 'spec',
         spec: specRaw,
@@ -102,7 +140,14 @@ async function main() {
         visibility: args.visibility === 'public' ? 'public' : 'private',
         createdAt: now,
         updatedAt: now,
-      });
+      };
+      if (renderedRaw) {
+        data.renderedHtml = renderedRaw;
+        data.specHash = specHash(specRaw);
+        data.rendererVersion = args['renderer-version'] || null;
+        data.renderedAt = now;
+      }
+      await db.collection(COLLECTION).doc(slug).set(data);
       out({ id: slug, kind, url: `https://duckblog.dev/artifact/${slug}` });
       return;
     }
@@ -136,6 +181,8 @@ async function main() {
           summary: d.summary || null,
           description: d.description || null,
           visibility: d.visibility,
+          hasRenderedHtml: Boolean(d.renderedHtml),
+          rendererVersion: d.rendererVersion || null,
           createdAt: d.createdAt,
           updatedAt: d.updatedAt,
         };
@@ -159,11 +206,43 @@ async function main() {
     if (!doc.exists) throw new Error(`not found: ${args.slug}`);
     const updates = { updatedAt: Date.now() };
     if (args.file) updates.html = fs.readFileSync(args.file, 'utf8');
-    if (args.spec) {
-      const specRaw = fs.readFileSync(args.spec, 'utf8');
-      JSON.parse(specRaw); // 유효한 JSON인지 검증
-      updates.spec = specRaw;
-      updates.kind = 'spec';
+    const newSpec = args.spec ? fs.readFileSync(args.spec, 'utf8') : undefined;
+    if (newSpec) JSON.parse(newSpec); // 유효한 JSON인지 검증
+    const newRenderedHtml = readOptFile(args['rendered-html'], '--rendered-html') ?? undefined;
+
+    // spec/renderedHtml 교체 규칙 (API computeCacheUpdates와 동일, ADR 0008):
+    // 동시 → 원자 교체 + 해시 재계산 / spec만 → 캐시 무효화 / renderedHtml만 → 현재 spec 기준 해시 재계산
+    const currentSpec = typeof doc.data().spec === 'string' ? doc.data().spec : undefined;
+    if (newSpec || newRenderedHtml) {
+      const finalSpec = newSpec ?? currentSpec;
+      if (newRenderedHtml) {
+        if (typeof finalSpec !== 'string') throw new Error('renderedHtml requires spec');
+        if (!renderedCacheSizeOk(finalSpec, newRenderedHtml)) {
+          throw new Error(
+            `spec + renderedHtml exceeds ${RENDERED_CACHE_MAX_BYTES} bytes — bundle-mode output?`
+          );
+        }
+      }
+      if (newSpec) {
+        updates.spec = newSpec;
+        updates.kind = 'spec';
+        if (newRenderedHtml) {
+          updates.renderedHtml = newRenderedHtml;
+          updates.specHash = specHash(newSpec);
+          updates.rendererVersion = args['renderer-version'] || null;
+          updates.renderedAt = Date.now();
+        } else {
+          updates.renderedHtml = null;
+          updates.specHash = null;
+          updates.rendererVersion = null;
+          updates.renderedAt = null;
+        }
+      } else {
+        updates.renderedHtml = newRenderedHtml;
+        updates.specHash = specHash(finalSpec);
+        updates.rendererVersion = args['renderer-version'] || null;
+        updates.renderedAt = Date.now();
+      }
     }
     if (args.title) updates.title = args.title;
     if (args.summary) updates.summary = args.summary;

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
 import { requireAdmin } from '@/lib/auth/serverAuth';
 import { ARTIFACTS_COLLECTION, Artifact } from '@/lib/artifacts';
+import { computeCacheUpdates } from '@/lib/artifactHash';
 
 // 단일 아티팩트 조회: public은 누구나, private은 관리자만
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
@@ -48,8 +49,21 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       updates.visibility = body.visibility;
     }
     if (typeof body.html === 'string') updates.html = body.html;
-    if (typeof body.spec === 'string') updates.spec = body.spec;
     if (body.kind === 'spec' || body.kind === 'html') updates.kind = body.kind;
+
+    // spec/renderedHtml 원자 교체 + 캐시 무효화 규칙 (ADR 0008)
+    const current = doc.data() as Artifact;
+    const cache = computeCacheUpdates({
+      currentSpec: typeof current.spec === 'string' ? current.spec : undefined,
+      newSpec: typeof body.spec === 'string' ? body.spec : undefined,
+      newRenderedHtml: typeof body.renderedHtml === 'string' ? body.renderedHtml : undefined,
+      rendererVersion: typeof body.rendererVersion === 'string' ? body.rendererVersion : undefined,
+      now: updates.updatedAt as number,
+    });
+    if (cache.error) {
+      return NextResponse.json({ error: cache.error }, { status: 400 });
+    }
+    if (cache.updates) Object.assign(updates, cache.updates);
 
     await doc.ref.update(updates);
     return NextResponse.json({ success: true });
