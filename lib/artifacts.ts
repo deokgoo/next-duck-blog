@@ -60,6 +60,37 @@ export function canUseRenderedCache(a: {
   );
 }
 
+/** 검증 결과를 그 결과가 났던 아티팩트 신원(id + specHash)과 함께 묶어 보관한다 (PR #97 review) */
+export interface CacheCheck {
+  /** 검증 판정이 속한 아티팩트 id (slug) */
+  id: string;
+  /** 검증 판정이 속한 specHash */
+  specHash: string;
+  /** 해시 일치 여부 */
+  ok: boolean;
+}
+
+/**
+ * renderedHtml 캐시 판정 해석 (ADR 0008).
+ * - 'none': 캐시 불가 (렌더러 경로)
+ * - 'pending': 캐시 후보이나 현재 아티팩트에 대한 판정 없음 (스피너; 렌더러 분기도 마운트 금지)
+ * - 'valid' | 'invalid': 현재 아티팩트에 대한 해시 검증 판정
+ *
+ * 판정은 같은 id + specHash로 생성된 것만 신뢰한다. 클라이언트 내비게이션으로
+ * 아티팩트가 교체되면 이전 판정은 무시되고('pending') 새 검증이 돌 때까지
+ * 미검증 renderedHtml이 서빙되는 구간이 사라진다 (PR #97 review 차단 항목).
+ */
+export function resolveCacheVerdict(
+  artifact: Pick<Artifact, 'id' | 'kind' | 'spec' | 'renderedHtml' | 'specHash'> | null,
+  check: CacheCheck | null
+): 'none' | 'pending' | 'valid' | 'invalid' {
+  if (!artifact || !canUseRenderedCache(artifact)) return 'none';
+  if (check && check.id === artifact.id && check.specHash === artifact.specHash) {
+    return check.ok ? 'valid' : 'invalid';
+  }
+  return 'pending';
+}
+
 export function generateSlug(length = 8): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
   let slug = '';

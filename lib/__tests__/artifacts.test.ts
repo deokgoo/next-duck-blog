@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toMeta, canUseRenderedCache } from '@/lib/artifacts';
+import { toMeta, canUseRenderedCache, resolveCacheVerdict } from '@/lib/artifacts';
 import {
   specHash,
   renderedCacheBytes,
@@ -173,5 +173,37 @@ describe('canUseRenderedCache', () => {
   it('kind=html 또는 미지정 → false', () => {
     expect(canUseRenderedCache({ kind: 'html', renderedHtml: '<html></html>', specHash: 'abc' })).toBe(false);
     expect(canUseRenderedCache({ renderedHtml: '<html></html>', specHash: 'abc' })).toBe(false);
+  });
+});
+
+describe('resolveCacheVerdict', () => {
+  const artifact = {
+    id: 'doc-a',
+    kind: 'spec' as const,
+    spec: '{"v":1}',
+    renderedHtml: '<html></html>',
+    specHash: 'hash-a',
+  };
+
+  it('캐시 불가 문서(캐시 없음/비-spec) → none', () => {
+    expect(resolveCacheVerdict(null, null)).toBe('none');
+    expect(resolveCacheVerdict({ ...artifact, renderedHtml: undefined }, null)).toBe('none');
+    expect(resolveCacheVerdict({ ...artifact, kind: 'html' }, null)).toBe('none');
+  });
+
+  it('캐시 후보인데 판정 없음 → pending (렌더러 마운트 금지)', () => {
+    expect(resolveCacheVerdict(artifact, null)).toBe('pending');
+  });
+
+  it('같은 id+specHash의 검증 결과 → valid/invalid', () => {
+    expect(resolveCacheVerdict(artifact, { id: 'doc-a', specHash: 'hash-a', ok: true })).toBe('valid');
+    expect(resolveCacheVerdict(artifact, { id: 'doc-a', specHash: 'hash-a', ok: false })).toBe('invalid');
+  });
+
+  it('다른 아티팩트의 판정은 재사용하지 않음 → pending (내비게이션 전이)', () => {
+    // 클라이언트 내비게이션으로 문서가 교체되면 이전 판정(id 불일치)은 무시된다
+    expect(resolveCacheVerdict(artifact, { id: 'doc-b', specHash: 'hash-a', ok: true })).toBe('pending');
+    // 같은 slug라도 spec이 바뀌면(specHash 불일치) 판정 무시
+    expect(resolveCacheVerdict(artifact, { id: 'doc-a', specHash: 'hash-b', ok: true })).toBe('pending');
   });
 });
