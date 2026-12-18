@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
 import { requireAdmin } from '@/lib/auth/serverAuth';
 import { ARTIFACTS_COLLECTION, generateSlug, toMeta } from '@/lib/artifacts';
+import { RENDERED_CACHE_MAX_BYTES, renderedCacheSizeOk, specHash } from '@/lib/artifactHash';
 
 // 아티팩트 목록 (관리자만, html/spec 제외)
 export async function GET(request: NextRequest) {
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest) {
     if (!admin.ok) return admin.response;
 
     const body = await request.json();
-    const { title, html, spec, summary, description, visibility } = body;
+    const { title, html, spec, summary, description, visibility, renderedHtml, rendererVersion } = body;
 
     const kind = body.kind === 'spec' ? 'spec' : 'html';
     if (kind === 'spec' ? !spec : !html) {
@@ -68,6 +69,19 @@ export async function POST(request: NextRequest) {
     };
     if (kind === 'spec') {
       data.spec = spec;
+      // 발행 시점 정적 HTML 캐시 (ADR 0008) — 있으면 해시와 함께 저장
+      if (typeof renderedHtml === 'string' && renderedHtml.length > 0) {
+        if (!renderedCacheSizeOk(spec, renderedHtml)) {
+          return NextResponse.json(
+            { error: `spec + renderedHtml exceeds ${RENDERED_CACHE_MAX_BYTES} bytes — bundle-mode output?` },
+            { status: 400 }
+          );
+        }
+        data.renderedHtml = renderedHtml;
+        data.specHash = specHash(spec);
+        data.rendererVersion = typeof rendererVersion === 'string' ? rendererVersion : null;
+        data.renderedAt = now;
+      }
     } else {
       data.html = html;
     }
