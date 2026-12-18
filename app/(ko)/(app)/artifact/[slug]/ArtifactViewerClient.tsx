@@ -64,15 +64,14 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
   const { user } = useAuth();
   const [artifact, setArtifact] = useState<ArtifactData | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unauthorized' | 'notfound' | 'error'>('loading');
-  // renderedHtml 캐시 상태: none=캐시 불가(렌더러 경로), pending=해시 검증 중, valid=캐시 서빙, invalid=폴백
-  const [cacheState, setCacheState] = useState<'none' | 'pending' | 'valid' | 'invalid'>('none');
+  // renderedHtml 캐시 검증 상태. 초기값 'pending'이어도 hasCache가 false면 렌더링에 영향 없다.
+  // 주의: artifact 설정 직후~이펙트 실행 사이의 렌더에서 렌더러 분기가 마운트되면
+  // lazy import가 발동해 렌더러 청크가 로드된다 — 그래서 hasCache(파생값)로 동기 차단한다.
+  const [cacheState, setCacheState] = useState<'pending' | 'valid' | 'invalid'>('pending');
+  const hasCache = artifact ? canUseRenderedCache(artifact) : false;
 
   useEffect(() => {
-    if (!artifact || !canUseRenderedCache(artifact)) {
-      setCacheState('none');
-      return;
-    }
-    setCacheState('pending');
+    if (!artifact || !canUseRenderedCache(artifact)) return;
     let cancelled = false;
     verifySpecHash(artifact.spec ?? '', artifact.specHash!).then((ok) => {
       if (!cancelled) setCacheState(ok ? 'valid' : 'invalid');
@@ -115,7 +114,7 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
     };
   }, [slug, user]);
 
-  if (status === 'loading' || cacheState === 'pending') {
+  if (status === 'loading' || (hasCache && cacheState === 'pending')) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900">
         <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
