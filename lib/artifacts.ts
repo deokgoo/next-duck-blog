@@ -22,6 +22,10 @@ export interface Artifact {
   renderedAt?: number;
   /** 목록/og 메타용 한 줄 요약 */
   summary?: string;
+  /** 관리자 즐겨찾기 여부 */
+  favorite?: boolean;
+  /** 만료 시각 (epoch ms). 미설정 = 무한 유지 */
+  expiresAt?: number;
   visibility: ArtifactVisibility;
   createdAt: number;
   updatedAt: number;
@@ -94,6 +98,41 @@ export function resolveCacheVerdict(
     return check.ok ? 'valid' : 'invalid';
   }
   return 'pending';
+}
+
+/** TTL 프리셋 메뉴 (시간 단위). hours null = 무한 유지 */
+export const TTL_PRESETS: { label: string; hours: number | null }[] = [
+  { label: '무한', hours: null },
+  { label: '1시간', hours: 1 },
+  { label: '24시간', hours: 24 },
+  { label: '7일', hours: 24 * 7 },
+  { label: '30일', hours: 24 * 30 },
+];
+
+const HOUR_MS = 3_600_000;
+
+/** 만료 여부: expiresAt이 현재 시각 이하. 미설정 = 무한(만료 아님) */
+export function isExpired(a: { expiresAt?: number }, now: number = Date.now()): boolean {
+  return typeof a.expiresAt === 'number' && a.expiresAt <= now;
+}
+
+/**
+ * TTL 업데이트 계산 (PUT body.ttlHours → Firestore updates).
+ * - ttlHours 키 없음: 변경 없음
+ * - null: 무한 전환 (expiresAt = null, computeCacheUpdates의 무효화 관례와 동일)
+ * - 양의 유한수: 지금부터 그 시간 후가 만료 시각
+ */
+export function computeTtlUpdate(
+  body: Record<string, unknown>,
+  now: number
+): { updates: Record<string, unknown> } | { error: string } {
+  if (!('ttlHours' in body)) return { updates: {} };
+  const t = body.ttlHours;
+  if (t === null) return { updates: { expiresAt: null } };
+  if (typeof t !== 'number' || !Number.isFinite(t) || t <= 0) {
+    return { error: 'ttlHours must be a positive number or null' };
+  }
+  return { updates: { expiresAt: now + Math.round(t) * HOUR_MS } };
 }
 
 export function generateSlug(length = 8): string {

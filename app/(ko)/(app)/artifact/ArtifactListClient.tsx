@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { ArtifactMeta } from '@/lib/artifacts';
+import { ArtifactMeta, isExpired, TTL_PRESETS } from '@/lib/artifacts';
 import {
   Globe,
   Lock,
@@ -14,6 +14,8 @@ import {
   List as ListIcon,
   CheckSquare,
   Square,
+  Star,
+  Timer,
 } from 'lucide-react';
 
 type SortMode = 'newest' | 'oldest' | 'title';
@@ -67,6 +69,77 @@ function VisibilityBadge({ artifact, onToggle }: { artifact: ArtifactMeta; onTog
   );
 }
 
+/** TTL 현재 상태: 무한 / 남은 시간 / 만료 */
+function ttlStatus(a: ArtifactMeta): { text: string; tone: 'gray' | 'amber' | 'red' } {
+  if (typeof a.expiresAt !== 'number') return { text: '무한', tone: 'gray' };
+  const ms = a.expiresAt - Date.now();
+  if (ms <= 0) return { text: '만료', tone: 'red' };
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours >= 24) return { text: `${Math.floor(hours / 24)}일 남음`, tone: 'amber' };
+  if (hours >= 1) return { text: `${hours}시간 남음`, tone: 'amber' };
+  return { text: `${Math.max(1, Math.floor(ms / 60_000))}분 남음`, tone: 'amber' };
+}
+
+function FavoriteStar({ artifact, onToggle }: { artifact: ArtifactMeta; onToggle: () => void }) {
+  const fav = artifact.favorite === true;
+  return (
+    <button
+      onClick={onToggle}
+      title={fav ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+      aria-label={fav ? '즐겨찾기 해제' : '즐겨찾기 추가'}
+      className={`shrink-0 transition-colors ${
+        fav ? 'text-amber-400 hover:text-amber-500' : 'text-gray-300 hover:text-amber-400 dark:text-gray-600 dark:hover:text-amber-400'
+      }`}
+    >
+      <Star className="h-4 w-4" fill={fav ? 'currentColor' : 'none'} />
+    </button>
+  );
+}
+
+/** 유지기간(TTL) 프리셋 메뉴 — 클릭하면 만료 시각을 지금 기준으로 재설정 */
+function TtlMenu({ artifact, onSet }: { artifact: ArtifactMeta; onSet: (hours: number | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const status = ttlStatus(artifact);
+  return (
+    <div className="relative shrink-0">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        title="유지기간 설정"
+        className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+          status.tone === 'red'
+            ? 'bg-red-50 text-red-700 hover:bg-red-100 dark:bg-red-900/30 dark:text-red-400'
+            : status.tone === 'amber'
+              ? 'bg-amber-50 text-amber-700 hover:bg-amber-100 dark:bg-amber-900/30 dark:text-amber-400'
+              : 'bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-400'
+        }`}
+      >
+        <Timer className="h-3 w-3" />
+        {status.text}
+      </button>
+      {open && (
+        <>
+          {/* 바깥 클릭 시 닫기 */}
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-20 mt-1 w-28 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-900">
+            {TTL_PRESETS.map((p) => (
+              <button
+                key={p.label}
+                onClick={() => {
+                  setOpen(false);
+                  onSet(p.hours);
+                }}
+                className="block w-full px-3 py-1.5 text-left text-xs text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 function SelectCheckbox({ checked, onToggle, label }: { checked: boolean; onToggle: () => void; label: string }) {
   return (
     <button
@@ -94,6 +167,8 @@ export default function ArtifactListClient() {
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [isBulkDeleting, setIsBulkDeleting] = useState(false);
+  const [favOnly, setFavOnly] = useState(false);
+  const [expiredOnly, setExpiredOnly] = useState(false);
 
   const fetchArtifacts = async () => {
     if (!user) return;
@@ -118,13 +193,24 @@ export default function ArtifactListClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
+  // 필터: 즐겨찾기만 / 만료만. 필터 결과도 전체 선택·그룹화·일괄 삭제의 대상이 된다
+  const filtered = useMemo(
+    () =>
+      artifacts.filter((a) => {
+        if (favOnly && a.favorite !== true) return false;
+        if (expiredOnly && !isExpired(a)) return false;
+        return true;
+      }),
+    [artifacts, favOnly, expiredOnly]
+  );
+
   const sorted = useMemo(() => {
-    const arr = [...artifacts];
+    const arr = [...filtered];
     if (sortMode === 'title') arr.sort((a, b) => a.title.localeCompare(b.title, 'ko'));
     else if (sortMode === 'oldest') arr.sort((a, b) => a.createdAt - b.createdAt);
     else arr.sort((a, b) => b.createdAt - a.createdAt);
     return arr;
-  }, [artifacts, sortMode]);
+  }, [filtered, sortMode]);
 
   // 날짜 정렬 시 날짜별 그룹화, 제목 정렬 시 플랫 리스트
   const groups = useMemo(() => {
@@ -161,6 +247,29 @@ export default function ArtifactListClient() {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ visibility: next }),
+    });
+    if (res.ok) fetchArtifacts();
+  };
+
+  const toggleFavorite = async (artifact: ArtifactMeta) => {
+    if (!user) return;
+    const token = await user.getIdToken();
+    const res = await fetch(`/api/artifacts/${artifact.id}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ favorite: artifact.favorite !== true }),
+    });
+    if (res.ok) fetchArtifacts();
+  };
+
+  /** TTL 프리셋 선택: hours null = 무한, 양의 수 = 지금부터 N시간 후 만료 */
+  const setTtl = async (artifact: ArtifactMeta, hours: number | null) => {
+    if (!user) return;
+    const token = await user.getIdToken();
+    const res = await fetch(`/api/artifacts/${artifact.id}`, {
+      method: 'PUT',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ttlHours: hours }),
     });
     if (res.ok) fetchArtifacts();
   };
@@ -280,6 +389,8 @@ export default function ArtifactListClient() {
           {artifact.title}
         </Link>
         <VisibilityBadge artifact={artifact} onToggle={() => toggleVisibility(artifact)} />
+        <FavoriteStar artifact={artifact} onToggle={() => toggleFavorite(artifact)} />
+        <TtlMenu artifact={artifact} onSet={(h) => setTtl(artifact, h)} />
       </div>
 
       {artifact.description && (
@@ -325,6 +436,8 @@ export default function ArtifactListClient() {
         {formatDateTime(artifact.createdAt)}
       </span>
       <VisibilityBadge artifact={artifact} onToggle={() => toggleVisibility(artifact)} />
+      <FavoriteStar artifact={artifact} onToggle={() => toggleFavorite(artifact)} />
+      <TtlMenu artifact={artifact} onSet={(h) => setTtl(artifact, h)} />
       <div className="hidden shrink-0 sm:block">{renderActions(artifact)}</div>
     </div>
   );
@@ -347,6 +460,30 @@ export default function ArtifactListClient() {
             ))}
           </select>
         </label>
+
+        <button
+          onClick={() => setFavOnly((v) => !v)}
+          className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            favOnly
+              ? 'border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-400'
+              : 'border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'
+          }`}
+        >
+          <Star className="h-3.5 w-3.5" fill={favOnly ? 'currentColor' : 'none'} />
+          즐겨찾기만
+        </button>
+
+        <button
+          onClick={() => setExpiredOnly((v) => !v)}
+          className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
+            expiredOnly
+              ? 'border-red-300 bg-red-50 text-red-700 dark:border-red-800 dark:bg-red-900/30 dark:text-red-400'
+              : 'border-gray-200 text-gray-600 hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'
+          }`}
+        >
+          <Timer className="h-3.5 w-3.5" />
+          만료만
+        </button>
 
         <button
           onClick={toggleSelectAll}
@@ -403,28 +540,43 @@ export default function ArtifactListClient() {
         </div>
       )}
 
-      {/* 그룹별 렌더링 */}
-      <div className="flex flex-col gap-8">
-        {groups.map((group) => (
-          <section key={group.key}>
-            {group.label && (
-              <div className="mb-3 flex items-baseline gap-2">
-                <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{group.label}</h2>
-                <span className="text-xs text-gray-400 dark:text-gray-500">{group.items.length}개</span>
-              </div>
-            )}
-            {viewMode === 'card' ? (
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {group.items.map(renderCard)}
-              </div>
-            ) : (
-              <div className="flex flex-col gap-2">
-                {group.items.map(renderRow)}
-              </div>
-            )}
-          </section>
-        ))}
-      </div>
+      {/* 그룹별 렌더링 (필터로 비면 툴바는 유지 — 필터 해제할 수 있어야 함) */}
+      {sorted.length === 0 ? (
+        <div className="py-20 text-center">
+          <p className="text-sm text-gray-500 dark:text-gray-400">필터에 해당하는 항목이 없습니다.</p>
+          <button
+            onClick={() => {
+              setFavOnly(false);
+              setExpiredOnly(false);
+            }}
+            className="mt-2 text-xs text-primary-600 underline-offset-2 hover:underline dark:text-primary-400"
+          >
+            필터 초기화
+          </button>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-8">
+          {groups.map((group) => (
+            <section key={group.key}>
+              {group.label && (
+                <div className="mb-3 flex items-baseline gap-2">
+                  <h2 className="text-sm font-semibold text-gray-700 dark:text-gray-300">{group.label}</h2>
+                  <span className="text-xs text-gray-400 dark:text-gray-500">{group.items.length}개</span>
+                </div>
+              )}
+              {viewMode === 'card' ? (
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {group.items.map(renderCard)}
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {group.items.map(renderRow)}
+                </div>
+              )}
+            </section>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
