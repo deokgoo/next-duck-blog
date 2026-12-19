@@ -68,7 +68,7 @@ export async function AboutPage({ mdxFilename }: { mdxFilename: string }) {
           components={components}
           options={{
             mdxOptions: {
-              remarkPlugins: [remarkGfm, remarkMath, remarkSmartypants],
+              remarkPlugins: [remarkGfm, remarkMath, [remarkSmartypants, { dashes: false }]],
               rehypePlugins: [
                 rehypeSlug,
                 rehypeAutolinkHeadings,
