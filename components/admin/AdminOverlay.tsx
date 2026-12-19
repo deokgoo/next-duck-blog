@@ -15,21 +15,15 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth/AuthContext';
 import LayoutThumbnailPicker from '@/components/editor/LayoutThumbnailPicker';
+import {
+  buildPostMetaState,
+  diffPostMeta,
+  type PostContext,
+  type PostMetaForm,
+  type PostMetaOriginal,
+} from '@/lib/adminOverlay';
 
-type PostContext = {
-  slug: string;
-  category: string;
-  locale: 'ko' | 'en' | 'jp';
-};
-
-type PostMeta = {
-  title: string;
-  layout: string;
-  status?: string;
-  category?: string;
-  tags: string[];
-  images?: string | string[];
-};
+type PostMeta = PostMetaForm;
 
 type SiteSettings = {
   blogTitle: string;
@@ -68,15 +62,22 @@ export default function AdminOverlay() {
 
   // 포스트 편집 상태
   const [postMeta, setPostMeta] = useState<PostMeta | null>(null);
+  const [postOriginal, setPostOriginal] = useState<PostMetaOriginal | null>(null);
   const [postLoading, setPostLoading] = useState(false);
   const [postSaving, setPostSaving] = useState(false);
-  const [postMessage, setPostMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [postMessage, setPostMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   // 사이트 설정 상태
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
-  const [settingsMessage, setSettingsMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [settingsMessage, setSettingsMessage] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const postContext = parsePostContext(pathname);
 
@@ -103,15 +104,11 @@ export default function AdminOverlay() {
         const res = await authFetch(`/api/admin/post?slug=${encodeURIComponent(context.slug)}`);
         if (res.ok) {
           const data = await res.json();
-          const post = data.post;
-          setPostMeta({
-            title: post.title,
-            layout: post.layout || 'PostLayout',
-            status: post.status || 'draft',
-            category: post.category || 'dev',
-            tags: Array.isArray(post.tags) ? post.tags : [],
-            images: post.images,
-          });
+          // 원본 값을 그대로 보존한다. 없는 필드를 기본값으로 채워 저장하면
+          // status 없는 레거시 글이 draft로 내려가는 사고가 난다.
+          const { original, form } = buildPostMetaState(data.post);
+          setPostOriginal(original);
+          setPostMeta(form);
         } else {
           setPostMessage({ type: 'error', text: '포스트 정보를 불러오지 못했습니다.' });
         }
@@ -161,21 +158,29 @@ export default function AdminOverlay() {
   if (!isAuthorized || isAdminRoute) return null;
 
   const savePostMeta = async () => {
-    if (!postContext || !postMeta) return;
+    if (!postContext || !postMeta || !postOriginal) return;
+    const dirty = diffPostMeta(postOriginal, postMeta);
+    if (Object.keys(dirty).length === 0) {
+      setPostMessage({ type: 'success', text: '변경 사항이 없습니다.' });
+      return;
+    }
     setPostSaving(true);
     setPostMessage(null);
     try {
       const res = await authFetch('/api/admin/post-meta', {
         method: 'PATCH',
-        body: JSON.stringify({
-          slug: postContext.slug,
-          layout: postMeta.layout,
-          status: postMeta.status,
-          category: postMeta.category,
-          tags: postMeta.tags,
-        }),
+        body: JSON.stringify({ slug: postContext.slug, ...dirty }),
       });
       if (res.ok) {
+        setPostOriginal((prev) =>
+          prev
+            ? {
+                ...prev,
+                ...dirty,
+                effectiveStatus: dirty.status ?? prev.effectiveStatus,
+              }
+            : prev
+        );
         setPostMessage({ type: 'success', text: '저장되었습니다. 화면에 반영합니다...' });
         router.refresh();
       } else {
@@ -285,8 +290,8 @@ export default function AdminOverlay() {
             {/* 본문 */}
             <div className="flex-1 overflow-y-auto p-4">
               {/* 포스트 탭 */}
-              {tab === 'post' && (
-                !postContext ? (
+              {tab === 'post' &&
+                (!postContext ? (
                   <p className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">
                     포스트 페이지에서만 편집할 수 있습니다.
                   </p>
@@ -362,7 +367,9 @@ export default function AdminOverlay() {
                         type="text"
                         value={postMeta.category}
                         onChange={(e) =>
-                          setPostMeta((prev) => (prev ? { ...prev, category: e.target.value } : prev))
+                          setPostMeta((prev) =>
+                            prev ? { ...prev, category: e.target.value } : prev
+                          )
                         }
                         placeholder="dev"
                         className={inputClass}
@@ -380,7 +387,13 @@ export default function AdminOverlay() {
                         onChange={(e) =>
                           setPostMeta((prev) =>
                             prev
-                              ? { ...prev, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) }
+                              ? {
+                                  ...prev,
+                                  tags: e.target.value
+                                    .split(',')
+                                    .map((t) => t.trim())
+                                    .filter(Boolean),
+                                }
                               : prev
                           )
                         }
@@ -407,8 +420,7 @@ export default function AdminOverlay() {
                       </Link>
                     </div>
                   </div>
-                ) : null
-              )}
+                ) : null)}
 
               {/* 설정 탭 */}
               {tab === 'settings' &&
@@ -443,7 +455,11 @@ export default function AdminOverlay() {
                       <input
                         type="text"
                         value={settings.blogTitle}
-                        onChange={(e) => setSettings((prev) => (prev ? { ...prev, blogTitle: e.target.value } : prev))}
+                        onChange={(e) =>
+                          setSettings((prev) =>
+                            prev ? { ...prev, blogTitle: e.target.value } : prev
+                          )
+                        }
                         className={inputClass}
                       />
                     </div>
@@ -456,7 +472,9 @@ export default function AdminOverlay() {
                         rows={3}
                         value={settings.blogDescription}
                         onChange={(e) =>
-                          setSettings((prev) => (prev ? { ...prev, blogDescription: e.target.value } : prev))
+                          setSettings((prev) =>
+                            prev ? { ...prev, blogDescription: e.target.value } : prev
+                          )
                         }
                         className={inputClass}
                       />
@@ -469,7 +487,11 @@ export default function AdminOverlay() {
                       <input
                         type="text"
                         value={settings.siteLogo}
-                        onChange={(e) => setSettings((prev) => (prev ? { ...prev, siteLogo: e.target.value } : prev))}
+                        onChange={(e) =>
+                          setSettings((prev) =>
+                            prev ? { ...prev, siteLogo: e.target.value } : prev
+                          )
+                        }
                         className={inputClass}
                       />
                     </div>
@@ -481,7 +503,11 @@ export default function AdminOverlay() {
                       <input
                         type="text"
                         value={settings.favicon}
-                        onChange={(e) => setSettings((prev) => (prev ? { ...prev, favicon: e.target.value } : prev))}
+                        onChange={(e) =>
+                          setSettings((prev) =>
+                            prev ? { ...prev, favicon: e.target.value } : prev
+                          )
+                        }
                         className={inputClass}
                       />
                     </div>
@@ -494,7 +520,9 @@ export default function AdminOverlay() {
                         type="text"
                         value={settings.socialBanner}
                         onChange={(e) =>
-                          setSettings((prev) => (prev ? { ...prev, socialBanner: e.target.value } : prev))
+                          setSettings((prev) =>
+                            prev ? { ...prev, socialBanner: e.target.value } : prev
+                          )
                         }
                         className={inputClass}
                       />

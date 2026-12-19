@@ -7,6 +7,7 @@ export interface RevalidatePostOptions {
   tags?: string[];
   previousSlug?: string;
   previousCategory?: string;
+  previousTags?: string[];
   translations?: PostTranslations | null;
 }
 
@@ -67,11 +68,15 @@ export function revalidateOnPostUpdate(options: RevalidatePostOptions): void {
     revalidatePath(`/blog/${options.category}`);
     revalidatePath(`/${options.category}`);
 
-    // Category change handling
+    // Category change handling: 옛 카테고리의 포스트 경로(ko/en/jp)까지 무효화한다.
+    // 포스트 페이지가 영구 캐시라 카테고리 변경+draft 전환 시 옛 URL에 공개본이 남는다.
     if (options.previousCategory && options.previousCategory !== options.category) {
       revalidateTag(`tags-${options.previousCategory}`, 'max');
       revalidatePath(`/blog/${options.previousCategory}`);
       revalidatePath(`/${options.previousCategory}`);
+      revalidatePath(`/blog/${options.previousCategory}/${options.slug}`);
+      revalidatePath(`/en/blog/${options.previousCategory}/${options.slug}`);
+      revalidatePath(`/jp/blog/${options.previousCategory}/${options.slug}`);
     }
 
     // Slug change handling
@@ -88,9 +93,15 @@ export function revalidateOnPostUpdate(options: RevalidatePostOptions): void {
       revalidatePath(`/jp/blog/${options.category}/${options.slug}`);
     }
 
-    // Tag pages
-    options.tags?.forEach((tag) => {
-      revalidatePath(`/${options.category}/tag/${tag}`);
+    // Tag pages: 이전∪새 태그를 새/옛 카테고리 양쪽에서 무효화 (제거된 태그 페이지 잔존 방지)
+    const allTags = Array.from(new Set([...(options.previousTags ?? []), ...(options.tags ?? [])]));
+    const tagCategories = Array.from(
+      new Set([options.category, options.previousCategory].filter(Boolean) as string[])
+    );
+    allTags.forEach((tag) => {
+      tagCategories.forEach((category) => {
+        revalidatePath(`/${category}/tag/${tag}`);
+      });
     });
   } catch (error) {
     console.error('[Revalidation] Post update failed:', error);
