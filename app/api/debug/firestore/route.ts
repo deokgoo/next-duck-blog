@@ -1,13 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyAuth } from '@/lib/auth/serverAuth';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 
 export async function GET(request: NextRequest) {
-  // Debug endpoint: admin auth (Firebase ID token) required
-  const auth = await verifyAuth(request);
-  if (!auth) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
+  // Debug endpoint: admin auth (requireAdmin) required
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
 
   const results: Record<string, unknown> = {
     env: {
