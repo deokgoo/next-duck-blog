@@ -260,7 +260,7 @@ export default async function Page(props: {
           components={components}
           options={{
             mdxOptions: {
-              remarkPlugins: [remarkGfm, remarkMath, remarkSmartypants],
+              remarkPlugins: [remarkGfm, remarkMath, [remarkSmartypants, { dashes: false }]],
               rehypePlugins: [
                 rehypeSlug,
                 rehypeAutolinkHeadings,

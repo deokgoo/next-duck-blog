@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
 
     const mdxSource = await serialize(content, {
       mdxOptions: {
-        remarkPlugins: [remarkGfm, remarkMath, remarkSmartypants],
+        remarkPlugins: [remarkGfm, remarkMath, [remarkSmartypants, { dashes: false }]],
         rehypePlugins: [
           rehypeSlug,
           rehypeAutolinkHeadings,
