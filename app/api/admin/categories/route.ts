@@ -1,16 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAllPosts } from '@/lib/firestore';
-import { verifyAuth } from '@/lib/auth/serverAuth';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const isVerified = await verifyAuth(request);
-    
-    if (!isVerified) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(request);
+    if (!auth.ok) return auth.response;
 
     // Fetch all posts and extract unique categories
     const posts = await getAllPosts();

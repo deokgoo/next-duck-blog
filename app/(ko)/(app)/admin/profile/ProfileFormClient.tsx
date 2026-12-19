@@ -69,10 +69,12 @@ export default function ProfileFormClient() {
     setMessage(null);
 
     try {
+      const token = await user?.getIdToken();
       const res = await fetch('/api/author/update', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ slug: formData?.slug || 'default', data: formData }),
       });

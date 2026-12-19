@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyAuth } from '@/lib/auth/serverAuth';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 import { revalidatePath } from 'next/cache';
 import { revalidateHomeRoutes } from '@/lib/revalidation';
 import { submitUrlToIndexNow } from '@/lib/indexnow';
@@ -8,9 +8,8 @@ import siteMetadata from '@/data/siteMetadata';
 
 export async function POST(request: NextRequest) {
   try {
-    if (!(await verifyAuth(request))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(request);
+    if (!auth.ok) return auth.response;
 
     const { slug, status } = await request.json();
 

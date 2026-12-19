@@ -119,10 +119,12 @@ export default function AdminListClient() {
           ? 'published'
           : 'draft';
 
+      const token = await user?.getIdToken();
       const res = await fetch('/api/blog/status', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ slug: post.slug, status: newStatus }),
       });
