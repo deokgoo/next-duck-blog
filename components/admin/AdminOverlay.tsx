@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
@@ -18,20 +18,16 @@ import LayoutThumbnailPicker from '@/components/editor/LayoutThumbnailPicker';
 import {
   buildPostMetaState,
   diffPostMeta,
+  diffSettings,
+  parsePostContext,
+  parseTagsText,
   type PostContext,
   type PostMetaForm,
   type PostMetaOriginal,
+  type SiteSettings,
 } from '@/lib/adminOverlay';
 
 type PostMeta = PostMetaForm;
-
-type SiteSettings = {
-  blogTitle: string;
-  blogDescription: string;
-  siteLogo: string;
-  favicon: string;
-  socialBanner: string;
-};
 
 const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: 'published', label: '전시 중' },
@@ -40,17 +36,6 @@ const STATUS_OPTIONS: { value: string; label: string }[] = [
   { value: 'human-review', label: '검토 대기' },
   { value: 'approved', label: '승인됨' },
 ];
-
-function parsePostContext(pathname: string): PostContext | null {
-  const match = pathname.match(/^\/(?:(en|jp)\/)?blog\/([^/]+)\/(.+?)\/?$/);
-  if (!match) return null;
-  const [, locale, category, slug] = match;
-  return {
-    slug: decodeURI(slug),
-    category,
-    locale: (locale as 'en' | 'jp') || 'ko',
-  };
-}
 
 export default function AdminOverlay() {
   const { user, isAuthorized } = useAuth();
@@ -63,6 +48,9 @@ export default function AdminOverlay() {
   // 포스트 편집 상태
   const [postMeta, setPostMeta] = useState<PostMeta | null>(null);
   const [postOriginal, setPostOriginal] = useState<PostMetaOriginal | null>(null);
+  // postMeta가 어느 slug의 것인지 함께 저장해 다른 포스트에 쓰는 사고를 막는다
+  const [postMetaSlug, setPostMetaSlug] = useState<string | null>(null);
+  const [tagsText, setTagsText] = useState('');
   const [postLoading, setPostLoading] = useState(false);
   const [postSaving, setPostSaving] = useState(false);
   const [postMessage, setPostMessage] = useState<{
@@ -72,6 +60,7 @@ export default function AdminOverlay() {
 
   // 사이트 설정 상태
   const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [settingsOriginal, setSettingsOriginal] = useState<SiteSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [settingsMessage, setSettingsMessage] = useState<{
@@ -81,8 +70,12 @@ export default function AdminOverlay() {
 
   const postContext = parsePostContext(pathname);
 
-  // admin 영역에서는 오버레이 숨김
-  const isAdminRoute = pathname.startsWith('/admin');
+  // admin 영역에서는 오버레이 숨김 (/administrator 같은 경로는 제외)
+  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
+
+  // 로드 세대 토큰: 늦게 도착한 이전 요청 응답이 현재 화면을 덮지 않게 한다
+  const postLoadSeq = useRef(0);
+  const settingsLoadSeq = useRef(0);
 
   const authFetch = async (url: string, init: RequestInit = {}) => {
     const token = await user?.getIdToken();
@@ -98,25 +91,35 @@ export default function AdminOverlay() {
 
   const loadPostMeta = useCallback(
     async (context: PostContext) => {
+      const seq = ++postLoadSeq.current;
       setPostLoading(true);
       setPostMessage(null);
+      // 이전 포스트 메타가 남아 다른 slug에 저장되는 것을 막는다
+      setPostMeta(null);
+      setPostOriginal(null);
+      setPostMetaSlug(null);
       try {
         const res = await authFetch(`/api/admin/post?slug=${encodeURIComponent(context.slug)}`);
+        if (seq !== postLoadSeq.current) return;
         if (res.ok) {
           const data = await res.json();
+          if (seq !== postLoadSeq.current) return;
           // 원본 값을 그대로 보존한다. 없는 필드를 기본값으로 채워 저장하면
           // status 없는 레거시 글이 draft로 내려가는 사고가 난다.
           const { original, form } = buildPostMetaState(data.post);
           setPostOriginal(original);
           setPostMeta(form);
+          setPostMetaSlug(context.slug);
+          setTagsText(form.tags.join(', '));
         } else {
           setPostMessage({ type: 'error', text: '포스트 정보를 불러오지 못했습니다.' });
         }
       } catch (error) {
+        if (seq !== postLoadSeq.current) return;
         console.error('Error loading post meta:', error);
         setPostMessage({ type: 'error', text: '오류가 발생했습니다.' });
       } finally {
-        setPostLoading(false);
+        if (seq === postLoadSeq.current) setPostLoading(false);
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -124,21 +127,26 @@ export default function AdminOverlay() {
   );
 
   const loadSettings = useCallback(async () => {
+    const seq = ++settingsLoadSeq.current;
     setSettingsLoading(true);
     setSettingsMessage(null);
     try {
       const res = await authFetch('/api/admin/settings');
+      if (seq !== settingsLoadSeq.current) return;
       if (res.ok) {
         const data = await res.json();
+        if (seq !== settingsLoadSeq.current) return;
         setSettings(data.settings);
+        setSettingsOriginal(data.settings);
       } else {
         setSettingsMessage({ type: 'error', text: '설정을 불러오지 못했습니다.' });
       }
     } catch (error) {
+      if (seq !== settingsLoadSeq.current) return;
       console.error('Error loading settings:', error);
       setSettingsMessage({ type: 'error', text: '오류가 발생했습니다.' });
     } finally {
-      setSettingsLoading(false);
+      if (seq === settingsLoadSeq.current) setSettingsLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
@@ -148,7 +156,8 @@ export default function AdminOverlay() {
     if (!open || !isAuthorized) return;
     if (tab === 'post' && postContext) {
       loadPostMeta(postContext);
-    } else if (tab === 'settings' && !settings) {
+    } else if (tab === 'settings') {
+      // 탭 진입마다 다시 로드해 stale한 설정으로 덮어쓰지 않는다
       loadSettings();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -159,7 +168,8 @@ export default function AdminOverlay() {
 
   const savePostMeta = async () => {
     if (!postContext || !postMeta || !postOriginal) return;
-    const dirty = diffPostMeta(postOriginal, postMeta);
+    if (postMetaSlug !== postContext.slug) return;
+    const dirty = diffPostMeta(postOriginal, { ...postMeta, tags: parseTagsText(tagsText) });
     if (Object.keys(dirty).length === 0) {
       setPostMessage({ type: 'success', text: '변경 사항이 없습니다.' });
       return;
@@ -196,15 +206,21 @@ export default function AdminOverlay() {
   };
 
   const saveSettings = async () => {
-    if (!settings) return;
+    if (!settings || !settingsOriginal) return;
+    const dirty = diffSettings(settingsOriginal, settings);
+    if (Object.keys(dirty).length === 0) {
+      setSettingsMessage({ type: 'success', text: '변경 사항이 없습니다.' });
+      return;
+    }
     setSettingsSaving(true);
     setSettingsMessage(null);
     try {
       const res = await authFetch('/api/admin/settings', {
         method: 'PATCH',
-        body: JSON.stringify(settings),
+        body: JSON.stringify(dirty),
       });
       if (res.ok) {
+        setSettingsOriginal(settings);
         setSettingsMessage({ type: 'success', text: '저장되었습니다. 화면에 반영합니다...' });
         router.refresh();
       } else {
@@ -300,7 +316,7 @@ export default function AdminOverlay() {
                     <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                     불러오는 중...
                   </div>
-                ) : postMeta ? (
+                ) : postMeta && postMetaSlug === postContext.slug ? (
                   <div className="space-y-6">
                     {/* 메시지 */}
                     {postMessage && (
@@ -383,20 +399,8 @@ export default function AdminOverlay() {
                       </label>
                       <input
                         type="text"
-                        value={postMeta.tags.join(', ')}
-                        onChange={(e) =>
-                          setPostMeta((prev) =>
-                            prev
-                              ? {
-                                  ...prev,
-                                  tags: e.target.value
-                                    .split(',')
-                                    .map((t) => t.trim())
-                                    .filter(Boolean),
-                                }
-                              : prev
-                          )
-                        }
+                        value={tagsText}
+                        onChange={(e) => setTagsText(e.target.value)}
                         className={inputClass}
                       />
                     </div>
@@ -405,7 +409,7 @@ export default function AdminOverlay() {
                     <div className="flex items-center gap-3 border-t border-gray-200 pt-4 dark:border-gray-800">
                       <button
                         onClick={savePostMeta}
-                        disabled={postSaving}
+                        disabled={postSaving || postMetaSlug !== postContext.slug}
                         className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-bold text-white transition-all hover:bg-gray-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-gray-100"
                       >
                         {postSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
@@ -420,7 +424,20 @@ export default function AdminOverlay() {
                       </Link>
                     </div>
                   </div>
-                ) : null)}
+                ) : (
+                  <div className="space-y-4 py-8 text-center">
+                    <p className="flex items-center justify-center gap-2 text-sm text-red-600 dark:text-red-400">
+                      <AlertCircle className="h-4 w-4" />
+                      {postMessage?.text || '포스트 정보를 불러오지 못했습니다.'}
+                    </p>
+                    <button
+                      onClick={() => postContext && loadPostMeta(postContext)}
+                      className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      다시 시도
+                    </button>
+                  </div>
+                ))}
 
               {/* 설정 탭 */}
               {tab === 'settings' &&
@@ -546,7 +563,20 @@ export default function AdminOverlay() {
                       </Link>
                     </div>
                   </div>
-                ) : null)}
+                ) : (
+                  <div className="space-y-4 py-8 text-center">
+                    <p className="flex items-center justify-center gap-2 text-sm text-red-600 dark:text-red-400">
+                      <AlertCircle className="h-4 w-4" />
+                      {settingsMessage?.text || '설정을 불러오지 못했습니다.'}
+                    </p>
+                    <button
+                      onClick={() => loadSettings()}
+                      className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-300 dark:hover:bg-gray-800"
+                    >
+                      다시 시도
+                    </button>
+                  </div>
+                ))}
             </div>
           </aside>
         </div>

@@ -100,3 +100,59 @@ export function diffPostMeta(original: PostMetaOriginal, form: PostMetaForm): Po
 
   return dirty;
 }
+
+/**
+ * 포스트 페이지 경로에서 편집 컨텍스트를 뽑는다.
+ * 잘못된 % 인코딩이면 null (비admin 방문자에게도 실행되므로 절대 던지지 않는다).
+ * slug는 세그먼트 단위로 decodeURIComponent 해 포스트 페이지의
+ * params.slug.join('/') 결합 방식과 맞춘다 (%2F 포함 slug도 조회 가능).
+ */
+export function parsePostContext(pathname: string): PostContext | null {
+  const match = pathname.match(/^\/(?:(en|jp)\/)?blog\/([^/]+)\/(.+?)\/?$/);
+  if (!match) return null;
+  const [, locale, category, slugPath] = match;
+  try {
+    const segments = slugPath.split('/');
+    if (segments.some((segment) => segment.length === 0)) return null;
+    return {
+      slug: segments.map((segment) => decodeURIComponent(segment)).join('/'),
+      category: decodeURIComponent(category),
+      locale: (locale as 'en' | 'jp') || 'ko',
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** 태그 입력 원문을 저장 시점에 파싱한다 (입력 중 쉼표 타이핑 허용) */
+export function parseTagsText(text: string): string[] {
+  return text
+    .split(',')
+    .map((tag) => tag.trim())
+    .filter(Boolean);
+}
+
+export type SiteSettings = {
+  blogTitle: string;
+  blogDescription: string;
+  siteLogo: string;
+  favicon: string;
+  socialBanner: string;
+};
+
+export const SETTINGS_FIELDS = [
+  'blogTitle',
+  'blogDescription',
+  'siteLogo',
+  'favicon',
+  'socialBanner',
+] as const;
+
+/** 사이트 설정 중 실제로 바꾼 필드만 골라낸다 (다른 탭의 변경 덮어쓰기 방지) */
+export function diffSettings(original: SiteSettings, current: SiteSettings): Partial<SiteSettings> {
+  const dirty: Partial<SiteSettings> = {};
+  for (const field of SETTINGS_FIELDS) {
+    if (current[field] !== original[field]) dirty[field] = current[field];
+  }
+  return dirty;
+}
