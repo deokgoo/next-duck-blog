@@ -6,6 +6,7 @@ import { Analytics, AnalyticsConfig } from 'pliny/analytics';
 import siteMetadata from '@/data/siteMetadata';
 import { ThemeProviders } from './theme-providers';
 import { AuthProvider } from '@/lib/auth/AuthContext';
+import AdminOverlay from '@/components/admin/AdminOverlay';
 import { Metadata } from 'next';
 import { getAuthorBySlug } from '@/lib/firestore';
 
@@ -122,6 +123,7 @@ export default async function RootShell({
           <AuthProvider>
             <Analytics analyticsConfig={siteMetadata.analytics as AnalyticsConfig} />
             {children}
+            <AdminOverlay />
           </AuthProvider>
         </ThemeProviders>
       </body>

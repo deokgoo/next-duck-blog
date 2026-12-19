@@ -1,0 +1,528 @@
+'use client';
+
+import { useCallback, useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import {
+  Wand2,
+  X,
+  FileText,
+  Settings,
+  ExternalLink,
+  Loader2,
+  Check,
+  AlertCircle,
+} from 'lucide-react';
+import { useAuth } from '@/lib/auth/AuthContext';
+import LayoutThumbnailPicker from '@/components/editor/LayoutThumbnailPicker';
+
+type PostContext = {
+  slug: string;
+  category: string;
+  locale: 'ko' | 'en' | 'jp';
+};
+
+type PostMeta = {
+  title: string;
+  layout: string;
+  status?: string;
+  category?: string;
+  tags: string[];
+  images?: string | string[];
+};
+
+type SiteSettings = {
+  blogTitle: string;
+  blogDescription: string;
+  siteLogo: string;
+  favicon: string;
+  socialBanner: string;
+};
+
+const STATUS_OPTIONS: { value: string; label: string }[] = [
+  { value: 'published', label: '전시 중' },
+  { value: 'draft', label: '미전시 (Draft)' },
+  { value: 'ai-polishing', label: 'AI 작업 중' },
+  { value: 'human-review', label: '검토 대기' },
+  { value: 'approved', label: '승인됨' },
+];
+
+function parsePostContext(pathname: string): PostContext | null {
+  const match = pathname.match(/^\/(?:(en|jp)\/)?blog\/([^/]+)\/(.+?)\/?$/);
+  if (!match) return null;
+  const [, locale, category, slug] = match;
+  return {
+    slug: decodeURI(slug),
+    category,
+    locale: (locale as 'en' | 'jp') || 'ko',
+  };
+}
+
+export default function AdminOverlay() {
+  const { user, isAuthorized } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState<'post' | 'settings'>('post');
+
+  // 포스트 편집 상태
+  const [postMeta, setPostMeta] = useState<PostMeta | null>(null);
+  const [postLoading, setPostLoading] = useState(false);
+  const [postSaving, setPostSaving] = useState(false);
+  const [postMessage, setPostMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  // 사이트 설정 상태
+  const [settings, setSettings] = useState<SiteSettings | null>(null);
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsMessage, setSettingsMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const postContext = parsePostContext(pathname);
+
+  // admin 영역에서는 오버레이 숨김
+  const isAdminRoute = pathname.startsWith('/admin');
+
+  const authFetch = async (url: string, init: RequestInit = {}) => {
+    const token = await user?.getIdToken();
+    return fetch(url, {
+      ...init,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers || {}),
+      },
+    });
+  };
+
+  const loadPostMeta = useCallback(
+    async (context: PostContext) => {
+      setPostLoading(true);
+      setPostMessage(null);
+      try {
+        const res = await authFetch(`/api/admin/post?slug=${encodeURIComponent(context.slug)}`);
+        if (res.ok) {
+          const data = await res.json();
+          const post = data.post;
+          setPostMeta({
+            title: post.title,
+            layout: post.layout || 'PostLayout',
+            status: post.status || 'draft',
+            category: post.category || 'dev',
+            tags: Array.isArray(post.tags) ? post.tags : [],
+            images: post.images,
+          });
+        } else {
+          setPostMessage({ type: 'error', text: '포스트 정보를 불러오지 못했습니다.' });
+        }
+      } catch (error) {
+        console.error('Error loading post meta:', error);
+        setPostMessage({ type: 'error', text: '오류가 발생했습니다.' });
+      } finally {
+        setPostLoading(false);
+      }
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [user]
+  );
+
+  const loadSettings = useCallback(async () => {
+    setSettingsLoading(true);
+    setSettingsMessage(null);
+    try {
+      const res = await authFetch('/api/admin/settings');
+      if (res.ok) {
+        const data = await res.json();
+        setSettings(data.settings);
+      } else {
+        setSettingsMessage({ type: 'error', text: '설정을 불러오지 못했습니다.' });
+      }
+    } catch (error) {
+      console.error('Error loading settings:', error);
+      setSettingsMessage({ type: 'error', text: '오류가 발생했습니다.' });
+    } finally {
+      setSettingsLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
+  // 탭/경로에 따라 데이터 로드
+  useEffect(() => {
+    if (!open || !isAuthorized) return;
+    if (tab === 'post' && postContext) {
+      loadPostMeta(postContext);
+    } else if (tab === 'settings' && !settings) {
+      loadSettings();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, tab, pathname, isAuthorized]);
+
+  // admin 영역이거나 미인증이면 렌더링하지 않음 (훅 호출 이후에 위치)
+  if (!isAuthorized || isAdminRoute) return null;
+
+  const savePostMeta = async () => {
+    if (!postContext || !postMeta) return;
+    setPostSaving(true);
+    setPostMessage(null);
+    try {
+      const res = await authFetch('/api/admin/post-meta', {
+        method: 'PATCH',
+        body: JSON.stringify({
+          slug: postContext.slug,
+          layout: postMeta.layout,
+          status: postMeta.status,
+          category: postMeta.category,
+          tags: postMeta.tags,
+        }),
+      });
+      if (res.ok) {
+        setPostMessage({ type: 'success', text: '저장되었습니다. 화면에 반영합니다...' });
+        router.refresh();
+      } else {
+        const error = await res.json().catch(() => ({}));
+        setPostMessage({ type: 'error', text: error.error || '저장에 실패했습니다.' });
+      }
+    } catch (error) {
+      console.error('Error saving post meta:', error);
+      setPostMessage({ type: 'error', text: '저장 중 오류가 발생했습니다.' });
+    } finally {
+      setPostSaving(false);
+    }
+  };
+
+  const saveSettings = async () => {
+    if (!settings) return;
+    setSettingsSaving(true);
+    setSettingsMessage(null);
+    try {
+      const res = await authFetch('/api/admin/settings', {
+        method: 'PATCH',
+        body: JSON.stringify(settings),
+      });
+      if (res.ok) {
+        setSettingsMessage({ type: 'success', text: '저장되었습니다. 화면에 반영합니다...' });
+        router.refresh();
+      } else {
+        const error = await res.json().catch(() => ({}));
+        setSettingsMessage({ type: 'error', text: error.error || '저장에 실패했습니다.' });
+      }
+    } catch (error) {
+      console.error('Error saving settings:', error);
+      setSettingsMessage({ type: 'error', text: '저장 중 오류가 발생했습니다.' });
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
+
+  const bannerImage =
+    postMeta && typeof postMeta.images === 'string'
+      ? postMeta.images
+      : Array.isArray(postMeta?.images)
+        ? postMeta.images[0]
+        : undefined;
+
+  const inputClass =
+    'mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-black focus:outline-none focus:ring-1 focus:ring-black dark:border-gray-700 dark:bg-gray-800 dark:text-white dark:focus:border-white dark:focus:ring-white';
+
+  return (
+    <>
+      {/* 플로팅 버튼 */}
+      <button
+        onClick={() => setOpen(true)}
+        aria-label="관리자 편집 패널 열기"
+        className="fixed bottom-6 right-6 z-[999] flex h-12 w-12 items-center justify-center rounded-full bg-black text-white shadow-xl shadow-black/20 transition-all hover:scale-105 hover:bg-gray-800 active:scale-95 dark:bg-white dark:text-black dark:hover:bg-gray-100"
+      >
+        <Wand2 className="h-5 w-5" />
+      </button>
+
+      {/* 드로어 패널 */}
+      {open && (
+        <div className="fixed inset-0 z-[1000]">
+          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <aside className="absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-white shadow-2xl dark:bg-gray-900">
+            {/* 헤더 */}
+            <div className="flex h-14 shrink-0 items-center justify-between border-b border-gray-200 px-4 dark:border-gray-800">
+              <div className="flex items-center gap-2">
+                <Wand2 className="h-4 w-4 text-gray-500 dark:text-gray-400" />
+                <span className="text-sm font-bold text-gray-900 dark:text-white">편집 패널</span>
+              </div>
+              <button
+                onClick={() => setOpen(false)}
+                aria-label="패널 닫기"
+                className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* 탭 */}
+            <div className="flex shrink-0 border-b border-gray-200 px-4 dark:border-gray-800">
+              <button
+                onClick={() => setTab('post')}
+                disabled={!postContext}
+                className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                  tab === 'post'
+                    ? 'border-black text-black dark:border-white dark:text-white'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
+                }`}
+              >
+                <FileText className="h-3.5 w-3.5" />
+                포스트
+              </button>
+              <button
+                onClick={() => setTab('settings')}
+                className={`flex items-center gap-1.5 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+                  tab === 'settings'
+                    ? 'border-black text-black dark:border-white dark:text-white'
+                    : 'border-transparent text-gray-500 hover:text-gray-700 dark:text-gray-400'
+                }`}
+              >
+                <Settings className="h-3.5 w-3.5" />
+                사이트 설정
+              </button>
+            </div>
+
+            {/* 본문 */}
+            <div className="flex-1 overflow-y-auto p-4">
+              {/* 포스트 탭 */}
+              {tab === 'post' && (
+                !postContext ? (
+                  <p className="py-8 text-center text-sm text-gray-400 dark:text-gray-500">
+                    포스트 페이지에서만 편집할 수 있습니다.
+                  </p>
+                ) : postLoading ? (
+                  <div className="flex items-center justify-center py-12 text-gray-400">
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    불러오는 중...
+                  </div>
+                ) : postMeta ? (
+                  <div className="space-y-6">
+                    {/* 메시지 */}
+                    {postMessage && (
+                      <div
+                        className={`flex items-center gap-2 rounded-lg p-3 text-sm ${
+                          postMessage.type === 'success'
+                            ? 'bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                            : 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                        }`}
+                      >
+                        {postMessage.type === 'success' ? (
+                          <Check className="h-4 w-4 shrink-0" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 shrink-0" />
+                        )}
+                        {postMessage.text}
+                      </div>
+                    )}
+
+                    {/* 포스트 정보 */}
+                    <div>
+                      <p className="text-xs font-medium uppercase tracking-wider text-gray-400">
+                        {postContext.locale === 'ko' ? '' : `${postContext.locale} · `}
+                        {postMeta.title}
+                      </p>
+                      <p className="mt-0.5 font-mono text-xs text-gray-400">{postContext.slug}</p>
+                    </div>
+
+                    {/* 레이아웃 전환 */}
+                    <LayoutThumbnailPicker
+                      selectedLayout={postMeta.layout}
+                      bannerImageUrl={bannerImage}
+                      onLayoutChange={(layout) =>
+                        setPostMeta((prev) => (prev ? { ...prev, layout } : prev))
+                      }
+                    />
+
+                    {/* 상태 */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        상태
+                      </label>
+                      <select
+                        value={postMeta.status}
+                        onChange={(e) =>
+                          setPostMeta((prev) => (prev ? { ...prev, status: e.target.value } : prev))
+                        }
+                        className={inputClass}
+                      >
+                        {STATUS_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    {/* 카테고리 */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        카테고리
+                      </label>
+                      <input
+                        type="text"
+                        value={postMeta.category}
+                        onChange={(e) =>
+                          setPostMeta((prev) => (prev ? { ...prev, category: e.target.value } : prev))
+                        }
+                        placeholder="dev"
+                        className={inputClass}
+                      />
+                    </div>
+
+                    {/* 태그 */}
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        태그 (쉼표 구분)
+                      </label>
+                      <input
+                        type="text"
+                        value={postMeta.tags.join(', ')}
+                        onChange={(e) =>
+                          setPostMeta((prev) =>
+                            prev
+                              ? { ...prev, tags: e.target.value.split(',').map((t) => t.trim()).filter(Boolean) }
+                              : prev
+                          )
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+
+                    {/* 액션 */}
+                    <div className="flex items-center gap-3 border-t border-gray-200 pt-4 dark:border-gray-800">
+                      <button
+                        onClick={savePostMeta}
+                        disabled={postSaving}
+                        className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-bold text-white transition-all hover:bg-gray-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-gray-100"
+                      >
+                        {postSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {postSaving ? '저장 중...' : '저장 후 반영'}
+                      </button>
+                      <Link
+                        href={`/admin/editor?slug=${encodeURIComponent(postContext.slug)}`}
+                        className="flex items-center gap-1 text-xs font-medium text-gray-500 transition-colors hover:text-black dark:text-gray-400 dark:hover:text-white"
+                      >
+                        에디터에서 열기
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                ) : null
+              )}
+
+              {/* 설정 탭 */}
+              {tab === 'settings' &&
+                (settingsLoading ? (
+                  <div className="flex items-center justify-center py-12 text-gray-400">
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    불러오는 중...
+                  </div>
+                ) : settings ? (
+                  <div className="space-y-5">
+                    {settingsMessage && (
+                      <div
+                        className={`flex items-center gap-2 rounded-lg p-3 text-sm ${
+                          settingsMessage.type === 'success'
+                            ? 'bg-green-50 text-green-800 dark:bg-green-900/30 dark:text-green-300'
+                            : 'bg-red-50 text-red-800 dark:bg-red-900/30 dark:text-red-300'
+                        }`}
+                      >
+                        {settingsMessage.type === 'success' ? (
+                          <Check className="h-4 w-4 shrink-0" />
+                        ) : (
+                          <AlertCircle className="h-4 w-4 shrink-0" />
+                        )}
+                        {settingsMessage.text}
+                      </div>
+                    )}
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        블로그 제목
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.blogTitle}
+                        onChange={(e) => setSettings((prev) => (prev ? { ...prev, blogTitle: e.target.value } : prev))}
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        블로그 설명
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={settings.blogDescription}
+                        onChange={(e) =>
+                          setSettings((prev) => (prev ? { ...prev, blogDescription: e.target.value } : prev))
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        사이트 로고 URL
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.siteLogo}
+                        onChange={(e) => setSettings((prev) => (prev ? { ...prev, siteLogo: e.target.value } : prev))}
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        파비콘 URL
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.favicon}
+                        onChange={(e) => setSettings((prev) => (prev ? { ...prev, favicon: e.target.value } : prev))}
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        소셜 배너 URL (OG)
+                      </label>
+                      <input
+                        type="text"
+                        value={settings.socialBanner}
+                        onChange={(e) =>
+                          setSettings((prev) => (prev ? { ...prev, socialBanner: e.target.value } : prev))
+                        }
+                        className={inputClass}
+                      />
+                    </div>
+
+                    <div className="flex items-center gap-3 border-t border-gray-200 pt-4 dark:border-gray-800">
+                      <button
+                        onClick={saveSettings}
+                        disabled={settingsSaving}
+                        className="flex items-center gap-2 rounded-lg bg-black px-4 py-2 text-sm font-bold text-white transition-all hover:bg-gray-800 active:scale-95 disabled:opacity-50 dark:bg-white dark:text-black dark:hover:bg-gray-100"
+                      >
+                        {settingsSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        {settingsSaving ? '저장 중...' : '저장 후 반영'}
+                      </button>
+                      <Link
+                        href="/admin/profile"
+                        className="flex items-center gap-1 text-xs font-medium text-gray-500 transition-colors hover:text-black dark:text-gray-400 dark:hover:text-white"
+                      >
+                        프로필에서 상세 설정
+                        <ExternalLink className="h-3 w-3" />
+                      </Link>
+                    </div>
+                  </div>
+                ) : null)}
+            </div>
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}
