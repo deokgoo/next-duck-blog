@@ -3,17 +3,9 @@ import { getAuthorBySlug, updateAuthor } from '@/lib/firestore';
 import { requireAdmin } from '@/lib/auth/serverAuth';
 import { revalidateOnAuthorUpdate } from '@/lib/revalidation';
 import { revalidatePath } from 'next/cache';
+import { SETTINGS_FIELDS, validateSettingsValue } from '@/lib/adminOverlay';
 
 export const dynamic = 'force-dynamic';
-
-// 사이트 전역 설정으로 노출할 authors/default 문서 필드 (화이트리스트)
-const SETTINGS_FIELDS = [
-  'blogTitle',
-  'blogDescription',
-  'siteLogo',
-  'favicon',
-  'socialBanner',
-] as const;
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request);
@@ -22,7 +14,10 @@ export async function GET(request: NextRequest) {
   try {
     const author = await getAuthorBySlug('default');
     const settings = Object.fromEntries(
-      SETTINGS_FIELDS.map((field) => [field, author?.[field] ?? ''])
+      SETTINGS_FIELDS.map((field) => {
+        const value = author?.[field];
+        return [field, typeof value === 'string' ? value : ''];
+      })
     );
     return NextResponse.json({ settings });
   } catch (error) {
@@ -35,16 +30,27 @@ export async function PATCH(request: NextRequest) {
   const auth = await requireAdmin(request);
   if (!auth.ok) return auth.response;
 
+  let body: unknown;
   try {
-    const body = await request.json();
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Body must be an object' }, { status: 400 });
+  }
+
+  try {
+    const record = body as Record<string, unknown>;
     const updates: Record<string, string> = {};
 
     for (const field of SETTINGS_FIELDS) {
-      if (body[field] !== undefined) {
-        if (typeof body[field] !== 'string') {
-          return NextResponse.json({ error: `${field} must be a string` }, { status: 400 });
+      if (record[field] !== undefined) {
+        const error = validateSettingsValue(field, record[field]);
+        if (error) {
+          return NextResponse.json({ error }, { status: 400 });
         }
-        updates[field] = body[field];
+        updates[field] = record[field] as string;
       }
     }
 

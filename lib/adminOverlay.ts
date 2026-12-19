@@ -156,3 +156,43 @@ export function diffSettings(original: SiteSettings, current: SiteSettings): Par
   }
   return dirty;
 }
+
+export const SETTINGS_LIMITS: Record<(typeof SETTINGS_FIELDS)[number], number> = {
+  blogTitle: 200,
+  blogDescription: 1000,
+  siteLogo: 2048,
+  favicon: 2048,
+  socialBanner: 2048,
+};
+
+const SETTINGS_URL_FIELDS: ReadonlySet<string> = new Set(['siteLogo', 'favicon', 'socialBanner']);
+
+/**
+ * 사이트 설정 URL 검증: 빈 문자열(폴백), 루트 상대 경로, http/https 절대 URL만 허용.
+ * javascript:/data:/프로토콜 상대(//)와 URL 해석이 불가능한 값은 거부한다.
+ * (socialBanner가 OG metadata URL 해석을 거쳐 전 페이지를 깨뜨릴 수 있다)
+ */
+export function isValidSettingsUrl(value: string): boolean {
+  if (value === '') return true;
+  if (/[\s\\]/.test(value)) return false;
+  if (value.startsWith('/')) return !value.startsWith('//');
+  try {
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+/** settings 필드 값 검증. 통과하면 null, 실패하면 에러 메시지 */
+export function validateSettingsValue(field: string, value: unknown): string | null {
+  if (typeof value !== 'string') return `${field} must be a string`;
+  const limit = SETTINGS_LIMITS[field as (typeof SETTINGS_FIELDS)[number]];
+  if (limit !== undefined && value.length > limit) {
+    return `${field} must be at most ${limit} characters`;
+  }
+  if (SETTINGS_URL_FIELDS.has(field) && !isValidSettingsUrl(value)) {
+    return `${field} must be an http(s) URL or a root-relative path`;
+  }
+  return null;
+}
