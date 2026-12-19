@@ -8,6 +8,7 @@ import { components } from '@/components/MDXComponents';
 import PostLayout from '@/layouts/PostLayout';
 import { CoreContent, Post, Authors } from '@/lib/types';
 import siteMetadata from '@/data/siteMetadata';
+import { useAuth } from '@/lib/auth/AuthContext';
 
 interface RealPreviewModalProps {
   isOpen: boolean;
@@ -30,6 +31,7 @@ export default function RealPreviewModal({
   content,
   slug,
 }: RealPreviewModalProps) {
+  const { user } = useAuth();
   const [mdxSource, setMdxSource] = useState<any>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -44,10 +46,12 @@ export default function RealPreviewModal({
     setLoading(true);
     setError(null);
     try {
+      const token = await user?.getIdToken();
       const response = await fetch('/api/preview', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify({ content }),
       });
