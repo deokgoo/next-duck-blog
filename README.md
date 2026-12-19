@@ -1,105 +1,42 @@
 # Duck Blog
 
-웹 개발, 프론트엔드, React, JavaScript에 관한 실무 경험과 기술 인사이트를 공유하는 개발 블로그입니다.
+> 엔지니어의 서브루틴 (Subroutine) — 프로덕트 엔지니어의 기술적 지식과 실전 경험을 기록합니다.
 
-- **사이트:** [https://duckblog.dev](https://duckblog.dev)
-- **저자:** deokgoo
-- **다국어:** ko(기본) / en / jp
+8년 차 프론트엔드 개발자 **deokgoo**의 기술 블로그입니다. 대규모 웹 시스템 아키텍처부터 로컬 AI 운영, 실무에서의 기술 의사결정까지 — 코딩하지 않는 날에는 로컬 AI와 3D 프린팅을 다룹니다.
 
-## 기술 스택
+- **블로그:** [https://duckblog.dev](https://duckblog.dev)
+- **다국어:** ko (기본) / en / jp
+- **뉴스레터:** 블로그 하단에서 구독 — 새 글 알림 받기
 
-| 구분 | 구성 |
-|------|------|
-| 프레임워크 | [Next.js 16](https://nextjs.org/) (App Router, React 19) |
-| 언어 | TypeScript |
-| 스타일 | [Tailwind CSS](https://tailwindcss.com/) + Vercel Minimal 디자인 토큰 |
-| 콘텐츠 | [MDX](https://mdxjs.com/) + [next-mdx-remote](https://github.com/hashicorp/next-mdx-remote) |
-| CMS | [Firebase](https://firebase.google.com/) (Firestore) — 포스트·저자·댓글·참여도 |
-| 배포 | [Vercel](https://vercel.com/) — `main` 브랜치 자동 배포 |
-| 패키지 매니저 | pnpm |
+## 이런 걸 다룹니다
 
-## 주요 기능
+| 카테고리 | 내용 |
+|---------|------|
+| [Architecture](https://duckblog.dev/blog/architecture) | 대규모 웹 시스템 아키텍처, Next.js + AWS 인프라, 성능 최적화 및 캐싱 전략 |
+| [AI & Agents](https://duckblog.dev/blog/ai) | Mac Studio 로컬 LLM 운영, AI 에이전트 워크플로우 및 자동화 실전기 |
+| [Web Engineering](https://duckblog.dev/blog/web) | React/Next.js 생태계, Web Components, HLS 스트리밍, 브라우저 인터널 |
+| [Insight & Career](https://duckblog.dev/blog/career) | 기술 면접과 채용 기준, 기술 의사결정의 이유(Why), 8년 차 개발자 회고 |
+| [Study & Notes](https://duckblog.dev/blog/study) | CS 기초, 알고리즘, 새로운 기술 스택 학습 및 핵심 개념 정리 |
 
-- **다국어 라우팅** — `ko`(기본) / `en` / `jp` 로케일별 라우트. 번역이 없는 포스트는 해당 로케일에서 `notFound` 처리
-- **Firebase CMS** — 포스트 작성/수정/삭제, 이미지 업로드, 댓글, 좋아요/조회 등 참여도, 관리자 대시보드(`/admin`)
-- **캐싱 전략** — "영구 캐시 + 온디맨드 무효화" 원칙. 3-Layer 캐싱(React Request Cache → Data Cache → Full Route Cache), CRUD 시점에 `revalidateTag`/`revalidatePath` 호출
-- **SEO** — canonical, OG/Twitter, sitemap, RSS feed, robots, IndexNow, Naver Webmaster
-- **코드/수식** — rehype-prism-plus(라인 하이라이트), KaTeX, Mermaid 다이어그램
-- **기타** — 검색, 태그/카테고리, 프로젝트 페이지, 뉴스레터, 테마(라이트/다크/시스템), Google Analytics, AdSense
+## 추천 글
 
-## 구조
+- [AI에게 HTML 대신 스펙을 쓰게 했습니다](https://duckblog.dev/blog/ai/why-i-built-artifact-renderer) — 플랫폼 종속을 피하려고 spec 기반 아티팩트 렌더러를 직접 만든 경위와 컨셉 설계 과정
+- [36GB 맥 스튜디오 Qwen4-35B-A3B 세팅과 한자 제어 삽질기](https://duckblog.dev/blog/ai/qwen4-35b-a3b-mac-studio-omlx-setup) — 로컬 LLM 운영기
+- [내가 면접 때마다 React Server Components(RSC)를 물어보는 이유](https://duckblog.dev/blog/career/why-i-ask-rsc-in-interviews)
+- [AI도 게임도 웹도, 왜 다시 서버 중심으로 돌아가는 걸까](https://duckblog.dev/blog/architecture/why-computing-returns-to-server)
 
-```
-app/
-  (site)/          # 공개 사이트 (홈, blog, about, projects, architecture, search)
-  (app)/           # 관리자 대시보드 (login, admin/*)
-  en/ jp/          # 다국어 라우트
-  api/             # REST API (포스트, 댓글, 참여도, 이미지 업로드 등)
-  _locale/         # 로케일별 공유 레이아웃/페이지
-  seo.tsx          # OG/Twitter 메타 (genPageMetadata)
-  sitemap.ts       # sitemap.xml
-  robots.ts        # robots.txt
-data/
-  siteMetadata.js  # 사이트 메타 (타이틀, 설명, 소셜, 분석)
-  blog/            # MDX 포스트 (algorithm, daily, nextjs, react, travel, web)
-  authors/         # 저자 프로필
-  headerNavLinks.ts, projectsData.ts, categoriesData.ts
-lib/
-  firestore.ts, firebase.ts, firebaseAdmin.ts   # Firebase 접근
-  i18n.ts        # 로케일별 포스트 해석 (resolvePostForLocale)
-  revalidation.ts, comments.ts, engagement.ts, og-image.tsx, indexnow.ts
-components/      # UI 컴포넌트 (Header, Footer, Card, Reveal, editor, comments, ...)
-docs/
-  SEO.md         # SEO 구성 문서
-  caching-strategy.md  # 캐싱 전략 문서
-```
+## 이 저장소에는 뭐가 있나
 
-## 시작하기
+블로그 소스 코드입니다. [Next.js 16](https://nextjs.org/) (App Router) + TypeScript + [Firebase](https://firebase.google.com/) (Firestore CMS)로 만들어졌고, 사이트 설계 전체는 [아키텍처 페이지](https://duckblog.dev/architecture)에 정리되어 있습니다.
 
-```bash
-# 설치
-pnpm install
+## 저자
 
-# 개발 서버
-pnpm dev          # http://localhost:3000
+**deokgoo (김덕국)** — 프론트엔드 개발자 · 프로덕트 엔지니어
 
-# 프로덕션 빌드
-pnpm build
-pnpm serve
-```
+비즈니스 가치와 사용자 경험을 끝까지 책임지는 방식으로 일합니다. CJ올리브영에서 대규모 커머스·콘텐츠 서비스를 만들고 있고, 코딩하지 않는 날에는 로컬 AI와 3D 프린팅을 다룹니다.
 
-### 환경변수
-
-`.env.local`에 아래 변수를 설정하세요 (`.env.local.example` 참고):
-
-| 변수 | 용도 |
-|------|------|
-| `NEXT_PUBLIC_SITE_URL` | 사이트 URL (canonical, sitemap) |
-| `NEXT_PUBLIC_FIREBASE_*` | Firebase 클라이언트 (API key, app id, auth domain, project id, storage bucket) |
-| `FIREBASE_PROJECT_ID` / `FIREBASE_CLIENT_EMAIL` / `FIREBASE_PRIVATE_KEY` / `FIREBASE_DATABASE_ID` / `FIREBASE_STORAGE_BUCKET` | Firebase Admin (서버) |
-| `NEXT_PUBLIC_ADMIN_EMAILS` | 관리자 이메일 (쉼표 구분) |
-| `NEXT_PUBLIC_GOOGLE_ANALYTICS_ID` | Google Analytics (선택) |
-| `NEXT_PUBLIC_GOOGLE_ADSENSE_ID` | AdSense — ads.txt 자동 생성 (선택) |
-| `NEXT_PUBLIC_NAVER_WEBMASTER_ID` | Naver Webmaster 인증 (선택) |
-| `NEXT_UMAMI_ID` | Umami 분석 (선택) |
-
-### 콘텐츠 관리 스크립트
-
-```bash
-pnpm db:pull          # Firestore → 로컬 MDX 스냅샷
-pnpm db:push          # 로컬 MDX → Firestore
-pnpm db:push:dry      # dry-run (변경사항 미리보기)
-pnpm db:diff          # 로컬/DB 차이 확인
-pnpm draft:extract    # 초고 추출
-pnpm draft:apply      # 초고 적용
-```
-
-## 문서
-
-- [SEO 설정 문서](docs/SEO.md)
-- [캐싱 전략 문서](docs/caching-strategy.md)
-- [아키텍처 페이지](https://duckblog.dev/architecture) — 사이트 설계 종합 문서
+[GitHub](https://github.com/deokgoo) · [LinkedIn](https://www.linkedin.com/in/kim-deokgoo-51b583155) · [About](https://duckblog.dev/about)
 
 ## 라이선스
 
-[MIT](LICENSE)
+코드는 [MIT](LICENSE) 라이선스를 따릅니다. 블로그 글(콘텐츠)의 저작권은 저자에게 있으며, 별도 허가 없이 재배포할 수 없습니다.
