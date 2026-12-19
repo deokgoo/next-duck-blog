@@ -87,7 +87,12 @@ const mockWhere = vi.fn(() => ({
   })),
 }));
 
+const mockSelect = vi.fn(() => ({
+  get: mockGet,
+}));
+
 const mockOrderBy = vi.fn(() => ({
+  select: mockSelect,
   get: mockGet,
 }));
 
@@ -109,7 +114,9 @@ describe('Bug Condition Exploration: Firebase Duplicate Query Detection', () => 
     mockGet.mockClear();
     mockCollection.mockClear();
     mockOrderBy.mockClear();
+    mockSelect.mockClear();
     mockWhere.mockClear();
+    delete process.env.NEXT_PHASE;
 
     // Reset module cache so each test gets fresh function instances
     vi.resetModules();
@@ -149,6 +156,18 @@ describe('Bug Condition Exploration: Firebase Duplicate Query Detection', () => 
     // With proper caching, getAllTags()'s internal getAllPosts() call
     // should reuse the cached result. Total Firebase queries = 1.
     expect(firebaseGetCallCount).toBe(1);
+  });
+
+  it('getAllPosts() should use .select() projection excluding content fields', async () => {
+    const { getAllPosts, POST_LIST_FIELDS } = await import('../firestore');
+
+    await getAllPosts();
+
+    expect(mockSelect).toHaveBeenCalledTimes(1);
+    expect(mockSelect).toHaveBeenCalledWith(...POST_LIST_FIELDS);
+    expect(POST_LIST_FIELDS).not.toContain('content');
+    expect(POST_LIST_FIELDS).not.toContain('translations.en.content');
+    expect(POST_LIST_FIELDS).not.toContain('translations.jp.content');
   });
 
   it('revalidate config value should be false for on-demand revalidation (Property 2: Caching Strategy)', async () => {
