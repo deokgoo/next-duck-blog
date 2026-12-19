@@ -454,10 +454,12 @@ export default function UltimateEditor({ initialData, className = '' }: Ultimate
 
   const handleTemplateCreate = async (templateData: Omit<Template, 'id' | 'createdAt'>) => {
     try {
+      const token = await user?.getIdToken();
       const response = await fetch('/api/templates', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
         body: JSON.stringify(templateData),
       });

@@ -1,12 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { storage } from '@/lib/firebaseAdmin';
-import { verifyAuth } from '@/lib/auth/serverAuth';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 
 export async function POST(request: NextRequest) {
   try {
-    if (!(await verifyAuth(request))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(request);
+    if (!auth.ok) return auth.response;
 
     const formData = await request.formData();
     const file = formData.get('file') as File;

@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/firebaseAdmin';
-import { verifyAuth } from '@/lib/auth/serverAuth';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 import { revalidateOnPostDelete } from '@/lib/revalidation';
 
 export async function DELETE(request: NextRequest) {
   try {
-    if (!(await verifyAuth(request))) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(request);
+    if (!auth.ok) return auth.response;
 
     let { slug } = await request.json();
  

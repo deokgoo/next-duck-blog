@@ -32,7 +32,7 @@ vi.mock('@/lib/firebaseAdmin', () => ({
 }));
 
 vi.mock('@/lib/auth/serverAuth', () => ({
-  verifyAuth: vi.fn().mockResolvedValue(true),
+  requireAdmin: vi.fn().mockResolvedValue({ ok: true, email: 'admin@example.com' }),
 }));
 
 const mockRevalidatePath = vi.fn();

@@ -1,36 +1,112 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { updateAuthor } from '@/lib/firestore';
-import { adminAuth } from '@/lib/firebaseAdmin';
+import { requireAdmin } from '@/lib/auth/serverAuth';
 import { revalidateOnAuthorUpdate } from '@/lib/revalidation';
 
-export async function POST(request: Request) {
+// authors 문서에서 편집을 허용하는 필드 화이트리스트 (lib/types Authors 기준)
+const STRING_FIELDS: Record<string, number> = {
+  name: 200,
+  avatar: 2048,
+  occupation: 200,
+  company: 200,
+  email: 320,
+  twitter: 2048,
+  linkedin: 2048,
+  github: 2048,
+  facebook: 2048,
+  youtube: 2048,
+  mastodon: 2048,
+  threads: 2048,
+  instagram: 2048,
+  layout: 100,
+  blogTitle: 200,
+  blogDescription: 1000,
+  siteLogo: 2048,
+  favicon: 2048,
+  socialBanner: 2048,
+};
+const STRING_ARRAY_FIELDS = ['visibleSocials', 'featuredTags'] as const;
+// URL로 렌더링되는 필드는 스킴을 제한한다 (OG metadata 파손/javascript: 방지)
+const URL_FIELDS = new Set(['avatar', 'siteLogo', 'favicon', 'socialBanner']);
+
+function isValidUrl(value: string): boolean {
+  if (value === '') return true;
+  if (/[\s\\]/.test(value)) return false;
+  if (value.startsWith('/')) return !value.startsWith('//');
   try {
-    // Basic Auth Check
-    const authHeader = request.headers.get('Authorization');
-    if (authHeader?.startsWith('Bearer ')) {
-      const idToken = authHeader.split('Bearer ')[1];
-      try {
-        await adminAuth.verifyIdToken(idToken);
-      } catch (e) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-      }
-    } else {
-      // In a real app we'd enforce the token above, but for our simple demo 
-      // where we don't always pass the token in client requests to /api/author/update, 
-      // we might rely on the edge runtime or middleware.
-      // For Next.js App Router, we should ideally verify the Firebase token here.
-      // Easiest is to just proceed if they are hitting it (assuming protected route already shields the page), 
-      // but strictly speaking APIs should be protected. 
-      // We'll proceed since it's an internal admin tool for this blog, but added the skeleton above.
+    const url = new URL(value);
+    return (url.protocol === 'http:' || url.protocol === 'https:') && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const auth = await requireAdmin(request);
+  if (!auth.ok) return auth.response;
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json({ error: 'Body must be an object' }, { status: 400 });
+  }
+
+  const { slug, data } = body as Record<string, unknown>;
+
+  if (typeof slug !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(slug)) {
+    return NextResponse.json({ error: 'Invalid slug' }, { status: 400 });
+  }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return NextResponse.json({ error: 'Missing data' }, { status: 400 });
+  }
+
+  const record = data as Record<string, unknown>;
+  const updates: Record<string, unknown> = { slug };
+
+  for (const [field, maxLength] of Object.entries(STRING_FIELDS)) {
+    if (record[field] === undefined) continue;
+    const value = record[field];
+    if (typeof value !== 'string' || value.length > maxLength) {
+      return NextResponse.json(
+        { error: `${field} must be a string of at most ${maxLength} characters` },
+        { status: 400 }
+      );
     }
-
-    const { slug, data } = await request.json();
-
-    if (!slug || !data) {
-      return NextResponse.json({ error: 'Missing slug or data' }, { status: 400 });
+    if (URL_FIELDS.has(field) && !isValidUrl(value)) {
+      return NextResponse.json(
+        { error: `${field} must be an http(s) URL or a root-relative path` },
+        { status: 400 }
+      );
     }
+    updates[field] = value;
+  }
 
-    await updateAuthor(slug, data);
+  for (const field of STRING_ARRAY_FIELDS) {
+    if (record[field] === undefined) continue;
+    const value = record[field];
+    if (
+      !Array.isArray(value) ||
+      value.length > 50 ||
+      value.some((item) => typeof item !== 'string' || item.length > 64)
+    ) {
+      return NextResponse.json(
+        { error: `${field} must be an array of up to 50 strings (max 64 chars each)` },
+        { status: 400 }
+      );
+    }
+    updates[field] = value;
+  }
+
+  if (Object.keys(updates).length === 1) {
+    return NextResponse.json({ error: 'No fields to update' }, { status: 400 });
+  }
+
+  try {
+    await updateAuthor(slug, updates);
 
     revalidateOnAuthorUpdate(slug);
 
