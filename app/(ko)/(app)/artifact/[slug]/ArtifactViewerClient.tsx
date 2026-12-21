@@ -206,6 +206,10 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
   const { user, isAuthorized } = useAuth();
   const [artifact, setArtifact] = useState<ArtifactData | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unauthorized' | 'notfound' | 'error'>('loading');
+  // status/artifact가 어느 slug에 대한 판정인지 신원과 묶는다. 클라이언트
+  // 내비게이션으로 slug가 교체되면 이전 아티팩트 상태(제목·가시성·TTL)로
+  // 새 slug에 쓰기 가능한 메뉴가 뜨는 구간이 사라진다 (PR #107 review).
+  const [settledSlug, setSettledSlug] = useState<string | null>(null);
   // 캐시 검증 결과를 판정 시점의 아티팩트 신원(id + specHash)과 묶어 보관한다.
   // 클라이언트 내비게이션으로 아티팩트가 교체되어도 이전 판정은 재사용되지 않는다 (PR #97 review).
   // 주의: artifact 설정 직후~이펙트 실행 사이의 렌더에서 렌더러 분기가 마운트되면
@@ -236,20 +240,27 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
         if (cancelled) return;
         if (res.status === 401) {
           setStatus('unauthorized');
+          setSettledSlug(slug);
           return;
         }
         if (res.status === 404) {
           setStatus('notfound');
+          setSettledSlug(slug);
           return;
         }
         if (!res.ok) {
           setStatus('error');
+          setSettledSlug(slug);
           return;
         }
         setArtifact(await res.json());
         setStatus('ready');
+        setSettledSlug(slug);
       } catch {
-        if (!cancelled) setStatus('error');
+        if (!cancelled) {
+          setStatus('error');
+          setSettledSlug(slug);
+        }
       }
     })();
     return () => {
@@ -257,11 +268,13 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
     };
   }, [slug, user]);
 
-  /** 관리자 PUT 게이트를 통과한 수정만 낙관적으로 로컬 상태에 반영한다 */
-  const put = async (body: Record<string, unknown>): Promise<boolean> => {
+  /** 관리자 PUT 게이트를 통과한 수정만 낙관적으로 로컬 상태에 반영한다.
+   *  대상 slug는 연산 시작 시점 값으로 고정한다 — 진행 중 slug가 교체돼도
+   *  이전 상태로 계산한 값이 새 slug에 쓰이지 않는다 (PR #107 review). */
+  const put = async (targetSlug: string, body: Record<string, unknown>): Promise<boolean> => {
     if (!user) return false;
     try {
-      const res = await fetch(`/api/artifacts/${slug}`, {
+      const res = await fetch(`/api/artifacts/${targetSlug}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -273,19 +286,24 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
   };
 
   const toggleVisibility = async (): Promise<boolean> => {
-    const next = artifact!.visibility === 'public' ? 'private' : 'public';
-    if (!(await put({ visibility: next }))) return false;
-    setArtifact((a) => (a ? { ...a, visibility: next } : a));
+    const target = artifact;
+    if (!target || target.id !== slug) return false;
+    const next = target.visibility === 'public' ? 'private' : 'public';
+    if (!(await put(target.id, { visibility: next }))) return false;
+    // 완료 시점에 다른 아티팩트로 교체됐으면 그 상태를 오염시키지 않는다
+    setArtifact((a) => (a && a.id === target.id ? { ...a, visibility: next } : a));
     return true;
   };
 
   const setTtl = async (hours: number | null): Promise<boolean> => {
-    if (!(await put({ ttlHours: hours }))) return false;
-    setArtifact((a) => (a ? { ...a, expiresAt: ttlExpiresAt(hours) } : a));
+    const target = artifact;
+    if (!target || target.id !== slug) return false;
+    if (!(await put(target.id, { ttlHours: hours }))) return false;
+    setArtifact((a) => (a && a.id === target.id ? { ...a, expiresAt: ttlExpiresAt(hours) } : a));
     return true;
   };
 
-  if (status === 'loading' || cacheVerdict === 'pending') {
+  if (status === 'loading' || settledSlug !== slug || (status === 'ready' && artifact?.id !== slug) || cacheVerdict === 'pending') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900">
         <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
@@ -339,6 +357,7 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
         <div className="ml-auto flex shrink-0 items-center gap-1.5">
           <span className="hidden text-xs text-gray-400 sm:block">{slug}</span>
           <ArtifactShareMenu
+            key={slug}
             slug={slug}
             artifact={artifact!}
             isAdmin={isAuthorized}
