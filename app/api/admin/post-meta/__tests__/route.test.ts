@@ -4,14 +4,15 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const mockSet = vi.fn().mockResolvedValue(undefined);
 let docs: Array<{ id: string; data: () => Record<string, unknown>; ref: { set: typeof mockSet } }> =
   [];
-const mockWhere = vi.fn((_field: string, _op: string, slug: string) => ({
-  limit: () => ({
-    get: async () => {
-      const found = docs.filter((d) => d.data().slug === slug);
-      return { empty: found.length === 0, docs: found };
-    },
-  }),
-}));
+// slug 조회는 where(...).limit(1).get(), pin 개수 세기는 where('pinned','==',true).get()
+// 두 호출 패턴을 모두 지원한다.
+const mockWhere = vi.fn((field: string, _op: string, value: unknown) => {
+  const result = async () => {
+    const found = docs.filter((d) => d.data()[field] === value);
+    return { empty: found.length === 0, docs: found };
+  };
+  return { get: result, limit: () => ({ get: result }) };
+});
 
 vi.mock('@/lib/firebaseAdmin', () => ({
   db: { collection: vi.fn(() => ({ where: mockWhere })) },
@@ -150,5 +151,96 @@ describe('PATCH /api/admin/post-meta', () => {
     const updates = mockSet.mock.calls[0][0];
     expect(updates.content).toBeUndefined();
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
+  });
+
+  describe('pinned', () => {
+    it('pinned가 boolean이 아니면 400이고 문서를 바꾸지 않는다', async () => {
+      docs = [makeDoc('d1', { slug: 'hello', category: 'dev', tags: [] })];
+      for (const pinned of ['true', 1, 0, null, {}, [true]]) {
+        const res = await PATCH(request({ slug: 'hello', pinned }));
+        expect(res.status, JSON.stringify(pinned)).toBe(400);
+      }
+      expect(mockSet).not.toHaveBeenCalled();
+    });
+
+    it('pinned만 바꿀 때 다른 필드는 건드리지 않는다', async () => {
+      docs = [
+        makeDoc('d1', {
+          slug: 'hello',
+          category: 'dev',
+          tags: ['a'],
+          layout: 'PostLayout',
+          status: 'published',
+        }),
+      ];
+      const res = await PATCH(request({ slug: 'hello', pinned: true }));
+      expect(res.status).toBe(200);
+      const updates = mockSet.mock.calls[0][0];
+      expect(updates.pinned).toBe(true);
+      expect(updates.category).toBeUndefined();
+      expect(updates.tags).toBeUndefined();
+      expect(updates.layout).toBeUndefined();
+      expect(updates.status).toBeUndefined();
+      expect(updates.lastmod).toBeTruthy();
+    });
+
+    it('pin이 이미 3개면 4번째 pin 시도는 400 (이유 포함, 쓰기 없음)', async () => {
+      docs = [
+        makeDoc('p1', { slug: 'p1', pinned: true }),
+        makeDoc('p2', { slug: 'p2', pinned: true }),
+        makeDoc('p3', { slug: 'p3', pinned: true }),
+        makeDoc('d1', { slug: 'hello', category: 'dev', tags: [] }),
+      ];
+      const res = await PATCH(request({ slug: 'hello', pinned: true }));
+      expect(res.status).toBe(400);
+      const json = await res.json();
+      expect(json.error).toMatch(/3/);
+      expect(mockSet).not.toHaveBeenCalled();
+    });
+
+    it('pin이 2개면 3번째 pin은 통과한다', async () => {
+      docs = [
+        makeDoc('p1', { slug: 'p1', pinned: true }),
+        makeDoc('p2', { slug: 'p2', pinned: true }),
+        makeDoc('d1', { slug: 'hello', category: 'dev', tags: [] }),
+      ];
+      const res = await PATCH(request({ slug: 'hello', pinned: true }));
+      expect(res.status).toBe(200);
+      expect(mockSet.mock.calls[0][0].pinned).toBe(true);
+    });
+
+    it('자기 자신이 이미 pin인 글은 다른 글이 3개여도 개수 검사를 통과한다', async () => {
+      docs = [
+        makeDoc('p1', { slug: 'p1', pinned: true }),
+        makeDoc('p2', { slug: 'p2', pinned: true }),
+        makeDoc('p3', { slug: 'p3', pinned: true }),
+        makeDoc('d1', { slug: 'hello', pinned: true, status: 'published' }),
+      ];
+      const res = await PATCH(request({ slug: 'hello', pinned: true, status: 'draft' }));
+      expect(res.status).toBe(200);
+      expect(mockSet).toHaveBeenCalledTimes(1);
+      const updates = mockSet.mock.calls[0][0];
+      expect(updates.status).toBe('draft');
+      // 이미 같은 pinned 값은 다시 쓰지 않는다 (변경분만 merge)
+      expect(updates.pinned).toBeUndefined();
+    });
+
+    it('pin 해제(pinned:false)는 개수 제한과 무관하게 통과한다', async () => {
+      docs = [
+        makeDoc('p1', { slug: 'p1', pinned: true }),
+        makeDoc('p2', { slug: 'p2', pinned: true }),
+        makeDoc('p3', { slug: 'p3', pinned: true }),
+        makeDoc('d1', { slug: 'hello', pinned: true }),
+      ];
+      const res = await PATCH(request({ slug: 'hello', pinned: false }));
+      expect(res.status).toBe(200);
+      expect(mockSet.mock.calls[0][0].pinned).toBe(false);
+    });
+
+    it('pin 개수 세기는 where("pinned","==",true) 쿼리를 쓴다 (전체 글 로딩 금지)', async () => {
+      docs = [makeDoc('d1', { slug: 'hello', category: 'dev', tags: [] })];
+      await PATCH(request({ slug: 'hello', pinned: true }));
+      expect(mockWhere).toHaveBeenCalledWith('pinned', '==', true);
+    });
   });
 });

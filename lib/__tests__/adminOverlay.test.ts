@@ -75,6 +75,47 @@ describe('diffPostMeta (B1: 레거시 포스트 덮어씀 방지)', () => {
   });
 });
 
+describe('diffPostMeta (pinned dirty 판정)', () => {
+  it('pinned 없는 원본 + form false는 dirty에 포함하지 않는다', () => {
+    const { original, form } = buildPostMetaState({ title: 'legacy', draft: false });
+    expect(original.pinned).toBeUndefined();
+    expect(form.pinned).toBe(false);
+    expect(diffPostMeta(original, form)).toEqual({});
+  });
+
+  it('pinned 없는 원본에서 form true로 바꾸면 dirty에 pinned:true가 포함된다', () => {
+    const { original, form } = buildPostMetaState({ title: 'legacy', draft: false });
+    expect(diffPostMeta(original, { ...form, pinned: true })).toEqual({ pinned: true });
+  });
+
+  it('원본이 이미 pin인 글은 건드리지 않으면 dirty가 없다', () => {
+    const { original, form } = buildPostMetaState({
+      title: 't',
+      status: 'published',
+      pinned: true,
+    });
+    expect(original.pinned).toBe(true);
+    expect(form.pinned).toBe(true);
+    expect(diffPostMeta(original, form)).toEqual({});
+  });
+
+  it('pin 해제는 pinned:false로 전송한다', () => {
+    const { original, form } = buildPostMetaState({
+      title: 't',
+      status: 'published',
+      pinned: true,
+    });
+    expect(diffPostMeta(original, { ...form, pinned: false })).toEqual({ pinned: false });
+  });
+
+  it('pinned가 boolean이 아닌 원본은 undefined로 취급해 form false와 dirty가 없다', () => {
+    const { original, form } = buildPostMetaState({ title: 't', pinned: 'yes' });
+    expect(original.pinned).toBeUndefined();
+    expect(form.pinned).toBe(false);
+    expect(diffPostMeta(original, form)).toEqual({});
+  });
+});
+
 describe('parsePostContext (B4)', () => {
   it('기본/로케일/다중 세그먼트 slug를 파싱한다', () => {
     expect(parsePostContext('/blog/dev/hello')).toEqual({
