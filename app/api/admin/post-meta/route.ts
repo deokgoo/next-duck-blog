@@ -118,7 +118,12 @@ export async function PATCH(request: NextRequest) {
     // 현재 pin된 글 수를 컬렉션 쿼리로 세어(전체 글 로딩 금지) 상한 초과면 거부.
     if (requested.pinned === true && existing.pinned !== true) {
       const pinnedSnapshot = await db.collection('posts').where('pinned', '==', true).get();
-      if (pinnedSnapshot.docs.length >= MAX_PINNED_POSTS) {
+      // 이중 방어: 삭제됐는데 pinned가 남아 있는 레거시 문서는 개수에서 제외한다.
+      // (deleted 글은 admin 목록에 안 나와 UI로 pin을 풀 수 없으므로 슬롯을 점유하면 안 된다)
+      const activePinnedCount = pinnedSnapshot.docs.filter(
+        (pinnedDoc) => pinnedDoc.data()?.status !== 'deleted'
+      ).length;
+      if (activePinnedCount >= MAX_PINNED_POSTS) {
         return badRequest(
           `Pinned limit exceeded: up to ${MAX_PINNED_POSTS} posts can be pinned on the home page`
         );

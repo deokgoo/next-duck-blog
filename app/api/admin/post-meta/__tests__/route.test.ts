@@ -237,6 +237,19 @@ describe('PATCH /api/admin/post-meta', () => {
       expect(mockSet.mock.calls[0][0].pinned).toBe(false);
     });
 
+    it('삭제된 pin 글은 개수 제한에 잡히지 않는다 (레거시 pinned 잔존 방어)', async () => {
+      docs = [
+        makeDoc('p1', { slug: 'p1', pinned: true, status: 'published' }),
+        makeDoc('p2', { slug: 'p2', pinned: true, status: 'published' }),
+        // 삭제됐는데 pinned가 남아 있는 문서: admin 목록에 안 나와 풀 수 없으므로 제외
+        makeDoc('p3', { slug: 'p3', pinned: true, status: 'deleted' }),
+        makeDoc('d1', { slug: 'hello', category: 'dev', tags: [] }),
+      ];
+      const res = await PATCH(request({ slug: 'hello', pinned: true }));
+      expect(res.status).toBe(200);
+      expect(mockSet.mock.calls[0][0].pinned).toBe(true);
+    });
+
     it('pin 개수 세기는 where("pinned","==",true) 쿼리를 쓴다 (전체 글 로딩 금지)', async () => {
       docs = [makeDoc('d1', { slug: 'hello', category: 'dev', tags: [] })];
       await PATCH(request({ slug: 'hello', pinned: true }));
