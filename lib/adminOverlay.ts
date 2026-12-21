@@ -20,6 +20,8 @@ export type PostMetaOriginal = {
   effectiveStatus: string;
   category?: string;
   tags?: string[];
+  /** pin 상태. 원본이 boolean일 때만 보존, 아니면 undefined */
+  pinned?: boolean;
 };
 
 /** 오버레이 폼 표시값. 없는 필드는 표시용 폴백을 채우되 dirty 판정에서 제외한다. */
@@ -30,6 +32,7 @@ export type PostMetaForm = {
   category: string;
   tags: string[];
   images?: string | string[];
+  pinned: boolean;
 };
 
 export const FALLBACK_LAYOUT = 'PostLayout';
@@ -53,6 +56,8 @@ export function buildPostMetaState(post: Record<string, unknown>): {
     tags: Array.isArray(post.tags)
       ? post.tags.filter((t): t is string => typeof t === 'string')
       : undefined,
+    // boolean일 때만 보존 — 없는/타입 어긋난 필드를 기본값으로 덮어쓰지 않는다
+    pinned: typeof post.pinned === 'boolean' ? post.pinned : undefined,
   };
   const form: PostMetaForm = {
     title: typeof post.title === 'string' ? post.title : '',
@@ -61,6 +66,7 @@ export function buildPostMetaState(post: Record<string, unknown>): {
     category: original.category ?? '',
     tags: original.tags ? [...original.tags] : [],
     images: post.images as string | string[] | undefined,
+    pinned: original.pinned ?? false,
   };
   return { original, form };
 }
@@ -79,6 +85,7 @@ export type PostMetaDirty = {
   status?: string;
   category?: string;
   tags?: string[];
+  pinned?: boolean;
 };
 
 export function diffPostMeta(original: PostMetaOriginal, form: PostMetaForm): PostMetaDirty {
@@ -97,6 +104,11 @@ export function diffPostMeta(original: PostMetaOriginal, form: PostMetaForm): Po
   if (category !== (original.category ?? '')) dirty.category = category;
 
   if (!sameTags(original.tags, form.tags)) dirty.tags = [...form.tags];
+
+  // pinned: 원본 유효값(undefined→false)과 다를 때만 전송한다.
+  // 건드리지 않은 글을 저장할 때 pinned가 새로 쓰이면 안 된다
+  // (status 없는 레거시 글이 draft로 덮였던 사고와 같은 패턴).
+  if (form.pinned !== (original.pinned ?? false)) dirty.pinned = form.pinned;
 
   return dirty;
 }
