@@ -156,7 +156,11 @@ export default function AdminListClient() {
       });
 
       if (res.ok) {
-        setPosts(posts.map((p) => (p.slug === post.slug ? { ...p, pinned: !post.pinned } : p)));
+        // 함수형 업데이트: 캡처된 posts 기준이면 다른 글을 빠르게 토글할 때
+        // 먼저 끝난 쪽의 UI 상태가 되돌아갈 수 있다
+        setPosts((prev) =>
+          prev.map((p) => (p.slug === post.slug ? { ...p, pinned: !post.pinned } : p))
+        );
       } else {
         const error = await res.json().catch(() => ({}));
         alert(error.error || '고정 상태 변경에 실패했습니다.');

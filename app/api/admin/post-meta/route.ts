@@ -125,7 +125,7 @@ export async function PATCH(request: NextRequest) {
       ).length;
       if (activePinnedCount >= MAX_PINNED_POSTS) {
         return badRequest(
-          `Pinned limit exceeded: up to ${MAX_PINNED_POSTS} posts can be pinned on the home page`
+          `메인 고정은 최대 ${MAX_PINNED_POSTS}개까지 가능합니다. 기존 고정을 해제하고 다시 시도해 주세요.`
         );
       }
     }
