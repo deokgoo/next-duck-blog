@@ -22,6 +22,7 @@ export type Post = {
   status?: 'published' | 'draft' | 'deleted' | 'ai-polishing' | 'human-review' | 'approved'; // Replaces `draft: boolean`
   category?: string; // 'dev' | 'travel' | 'hobby' | 'life'
   layout?: string;
+  pinned?: boolean; // 메인 '최근 글' 고정 (최대 3개, 서버에서 강제). 없으면 false로 취급
   images?: string | string[];
   authors?: string[];
   lastmod?: string;
