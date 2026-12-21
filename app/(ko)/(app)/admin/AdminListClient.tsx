@@ -9,6 +9,7 @@ import { Dialog, Transition } from '@headlessui/react';
 
 import { useAuth } from '@/lib/auth/AuthContext';
 import NextImage from 'next/image';
+import { Pin } from 'lucide-react';
 
 export default function AdminListClient() {
   const { user, logout } = useAuth();
@@ -18,6 +19,7 @@ export default function AdminListClient() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [pinningSlug, setPinningSlug] = useState<string | null>(null);
   const isHandlingDelete = useRef(false);
   const instanceId = useRef(Math.random().toString(36).substring(7));
 
@@ -137,6 +139,33 @@ export default function AdminListClient() {
     } catch (error) {
       console.error('Error toggling status:', error);
       alert('오류가 발생했습니다.');
+    }
+  };
+
+  const togglePin = async (post: Post) => {
+    try {
+      setPinningSlug(post.slug);
+      const token = await user?.getIdToken();
+      const res = await fetch('/api/admin/post-meta', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({ slug: post.slug, pinned: !post.pinned }),
+      });
+
+      if (res.ok) {
+        setPosts(posts.map((p) => (p.slug === post.slug ? { ...p, pinned: !post.pinned } : p)));
+      } else {
+        const error = await res.json().catch(() => ({}));
+        alert(error.error || '고정 상태 변경에 실패했습니다.');
+      }
+    } catch (error) {
+      console.error('Error toggling pin:', error);
+      alert('오류가 발생했습니다.');
+    } finally {
+      setPinningSlug(null);
     }
   };
 
@@ -262,6 +291,12 @@ export default function AdminListClient() {
                           {post.title}
                         </Link>
                       </div>
+                      {post.pinned && (
+                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:border-amber-600/50 dark:bg-amber-900/20 dark:text-amber-400">
+                          <Pin className="h-3 w-3" />
+                          고정
+                        </span>
+                      )}
                       {getDisplayStatus(post) === 'draft' && (
                         <button
                           onClick={(e) => {
@@ -409,6 +444,23 @@ export default function AdminListClient() {
                   </td>
                   <td className="px-6 py-5 text-right">
                     <div className="flex justify-end items-center gap-4">
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          togglePin(post);
+                        }}
+                        disabled={pinningSlug === post.slug}
+                        className={`transition-colors disabled:opacity-30 ${
+                          post.pinned
+                            ? 'text-amber-500 hover:text-amber-600'
+                            : 'text-gray-400 hover:text-black dark:hover:text-white'
+                        }`}
+                        title={post.pinned ? '메인에서 고정 해제' : '메인에 고정 (최대 3개)'}
+                        aria-label={post.pinned ? '메인에서 고정 해제' : '메인에 고정'}
+                      >
+                        <Pin className="h-4 w-4" />
+                      </button>
                       <Link
                         href={`/admin/editor?slug=${post.slug}`}
                         className="text-gray-600 dark:text-gray-400 hover:text-black dark:hover:text-white font-bold text-xs uppercase tracking-tighter"
@@ -429,6 +481,10 @@ export default function AdminListClient() {
             )}
           </tbody>
         </table>
+        <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
+          고정(최대 3개)은 메인 '최근 글' 맨 위에 표시됩니다. 미전시(Draft) 글은 고정할 수
+          있으나 메인에는 표시되지 않습니다.
+        </p>
       </div>
 
       {/* Custom Confirmation Modal using Headless UI Dialog (Portal) */}
