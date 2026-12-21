@@ -31,8 +31,10 @@ export async function DELETE(request: NextRequest) {
     const category = postData?.category || '';
     const tags: string[] = postData?.tags || [];
 
-    // 논리 삭제 (status를 'deleted'로 변경)
-    await docRef.update({ status: 'deleted' });
+    // 논리 삭제 (status를 'deleted'로 변경).
+    // pinned도 함께 내린다: 남겨두면 pin 개수 제한(최대 3개)에 계속 잡히는데
+    // deleted 글은 admin 목록에 나오지 않아 UI로 풀 경로가 없다.
+    await docRef.update({ status: 'deleted', pinned: false });
 
     // 캐시 즉시 무효화 (centralized revalidation handler)
     revalidateOnPostDelete({ slug, category, tags });

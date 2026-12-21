@@ -26,6 +26,8 @@ export interface HomeStrings {
   allPosts: string;
   noPosts: string;
   posts: string; // "posts" 단위
+  pinnedLabel: string; // pin된 글의 "고정" 배지
+  trustPills: string[]; // 히어로 아래 신뢰 한 줄 (pill)
 }
 
 export const homeStrings: Record<Locale, HomeStrings> = {
@@ -52,6 +54,8 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     allPosts: '전체 글 →',
     noPosts: '아직 게시된 글이 없습니다.',
     posts: 'posts',
+    pinnedLabel: '고정',
+    trustPills: ['8년차 프론트엔드', 'artifact-renderer', '로컬 AI'],
   },
   en: {
     overline: 'Frontend · Architecture · Product Engineer',
@@ -76,6 +80,8 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     allPosts: 'All posts →',
     noPosts: 'No posts yet.',
     posts: 'posts',
+    pinnedLabel: 'Pinned',
+    trustPills: ['Frontend, 8 years', 'artifact-renderer', 'Local AI'],
   },
   jp: {
     overline: 'フロントエンド · アーキテクチャ · プロダクトエンジニア',
@@ -100,6 +106,8 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     allPosts: 'すべての記事 →',
     noPosts: 'まだ記事がありません。',
     posts: '記事',
+    pinnedLabel: '固定',
+    trustPills: ['フロントエンド 8年目', 'artifact-renderer', 'ローカルAI'],
   },
 };
 

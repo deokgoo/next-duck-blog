@@ -34,14 +34,21 @@ export async function POST(request: NextRequest) {
 
     // 집필 사이클 상태 보존: 에디터 저장(draft=true)이 ai-polishing/human-review/approved를
     // draft로 되돌리지 않도록 기존 상태를 유지한다. 명시적 게시(draft=false)는 허용.
+    // pin도 같은 이유로 보존한다: 아래 set()이 merge 없는 전체 덮어쓰기라
+    // postData에 pinned를 싣지 않으면 에디터 저장만으로 고정이 조용히 사라진다.
+    // slug가 바뀌는 경우 원본은 previousSlug 문서이므로 그쪽에서 읽는다.
     const WRITING_CYCLE_STATUSES = ['ai-polishing', 'human-review', 'approved'];
     let postStatus: string = metadata.draft ? 'draft' : 'published';
+    let preservedPinned = false;
     try {
-      const existingDoc = await db.collection('posts').doc(slug).get();
-      const existingStatus = existingDoc.exists ? existingDoc.data()?.status : undefined;
+      const sourceSlug = previousSlug && previousSlug !== slug ? previousSlug : slug;
+      const existingDoc = await db.collection('posts').doc(sourceSlug).get();
+      const existingData = existingDoc.exists ? existingDoc.data() : undefined;
+      const existingStatus = existingData?.status;
       if (metadata.draft && existingStatus && WRITING_CYCLE_STATUSES.includes(existingStatus)) {
         postStatus = existingStatus;
       }
+      preservedPinned = existingData?.pinned === true;
     } catch (statusCheckError) {
       console.error('기존 상태 확인 실패 (무시하고 진행):', statusCheckError);
     }
@@ -58,6 +65,8 @@ export async function POST(request: NextRequest) {
       body: { code: '', raw: content },
       content: content,
       status: postStatus,
+      // 전체 덮어쓰기이므로 기존 pin 값을 명시적으로 싣는다 (키 생략 = 소실)
+      pinned: preservedPinned,
       layout: metadata.layout || 'PostLayout',
       images: metadata.images || [],
       lastmod: new Date().toISOString(),

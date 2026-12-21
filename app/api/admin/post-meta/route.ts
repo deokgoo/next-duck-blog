@@ -19,6 +19,7 @@ const MAX_SLUG_LENGTH = 512;
 const MAX_CATEGORY_LENGTH = 64;
 const MAX_TAGS = 50;
 const MAX_TAG_LENGTH = 64;
+const MAX_PINNED_POSTS = 3;
 
 function badRequest(error: string) {
   return NextResponse.json({ error }, { status: 400 });
@@ -26,7 +27,7 @@ function badRequest(error: string) {
 
 /**
  * 포스트 메타데이터 부분 업데이트 (admin overlay 인플레이스 편집용).
- * layout / status / category / tags 중 실제로 바뀐 필드만 merge 갱신한다.
+ * layout / status / category / tags / pinned 중 실제로 바뀐 필드만 merge 갱신한다.
  * 문서는 문서 ID가 아니라 slug 필드로 조회한다 (다중 세그먼트 slug 레거시 글 지원).
  */
 export async function PATCH(request: NextRequest) {
@@ -43,7 +44,7 @@ export async function PATCH(request: NextRequest) {
     return badRequest('Body must be an object');
   }
 
-  const { slug, layout, status, category, tags } = body as Record<string, unknown>;
+  const { slug, layout, status, category, tags, pinned } = body as Record<string, unknown>;
 
   if (typeof slug !== 'string' || !slug || slug.length > MAX_SLUG_LENGTH) {
     return badRequest('Slug is required');
@@ -90,6 +91,13 @@ export async function PATCH(request: NextRequest) {
     requested.tags = tags.map((t: string) => t.trim()).filter(Boolean);
   }
 
+  if (pinned !== undefined) {
+    if (typeof pinned !== 'boolean') {
+      return badRequest('Pinned must be a boolean');
+    }
+    requested.pinned = pinned;
+  }
+
   if (Object.keys(requested).length === 0) {
     return badRequest('No fields to update');
   }
@@ -104,6 +112,23 @@ export async function PATCH(request: NextRequest) {
 
     const doc = snapshot.docs[0];
     const existing = doc.data() || {};
+
+    // pin 개수 제한(최대 MAX_PINNED_POSTS)은 쓰기 전에 강제한다.
+    // pinned=true로 바꾸려는 요청에서 자기 자신이 이미 pin이 아니면,
+    // 현재 pin된 글 수를 컬렉션 쿼리로 세어(전체 글 로딩 금지) 상한 초과면 거부.
+    if (requested.pinned === true && existing.pinned !== true) {
+      const pinnedSnapshot = await db.collection('posts').where('pinned', '==', true).get();
+      // 이중 방어: 삭제됐는데 pinned가 남아 있는 레거시 문서는 개수에서 제외한다.
+      // (deleted 글은 admin 목록에 안 나와 UI로 pin을 풀 수 없으므로 슬롯을 점유하면 안 된다)
+      const activePinnedCount = pinnedSnapshot.docs.filter(
+        (pinnedDoc) => pinnedDoc.data()?.status !== 'deleted'
+      ).length;
+      if (activePinnedCount >= MAX_PINNED_POSTS) {
+        return badRequest(
+          `메인 고정은 최대 ${MAX_PINNED_POSTS}개까지 가능합니다. 기존 고정을 해제하고 다시 시도해 주세요.`
+        );
+      }
+    }
 
     // 실제 변경분만 추린다 (lastmod는 변경이 있을 때만 갱신)
     const updates: Record<string, unknown> = {};

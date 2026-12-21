@@ -47,6 +47,7 @@ export const POST_LIST_FIELDS = [
   'draft',
   'category',
   'layout',
+  'pinned',
   'images',
   'authors',
   'lastmod',

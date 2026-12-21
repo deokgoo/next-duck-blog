@@ -7,8 +7,10 @@ import KoreanNewsletterForm from '@/components/KoreanNewsletterForm';
 import { getHomeStrings } from '@/lib/i18n/home-locale';
 import type { Locale } from '@/lib/i18n/messages';
 import type { Post, LocalizedPost } from '@/lib/types';
+import { sortHomePosts } from '@/lib/homePosts';
 import { formatDate } from 'pliny/utils/formatDate';
 import * as LucideIcons from 'lucide-react';
+import { Pin } from 'lucide-react';
 
 type MainProps = {
   posts: Post[];
@@ -27,7 +29,7 @@ export default function Main({ posts, locale, description }: MainProps) {
   const s = getHomeStrings(locale);
 
   // 로케일별 글 필터링 (en/jp는 번역 존재만)
-  const visiblePosts: LocalizedPost[] =
+  const localeFiltered: LocalizedPost[] =
     locale === 'ko'
       ? posts.map((p) => ({ ...p, _locale: 'ko', _originalTitle: p.title, _originalSummary: p.summary }))
       : posts
@@ -40,6 +42,9 @@ export default function Main({ posts, locale, description }: MainProps) {
             _originalTitle: p.title,
             _originalSummary: p.summary,
           }));
+
+  // pin된 글이 먼저, 그 안에서 날짜 내림차순 (메인 전용 정렬)
+  const visiblePosts = sortHomePosts(localeFiltered);
 
   const featured = visiblePosts[0];
   const recentList = visiblePosts.slice(1, 4);
@@ -87,6 +92,18 @@ export default function Main({ posts, locale, description }: MainProps) {
               <span>{s.ctaRead}</span>
               <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
             </Link>
+          </div>
+
+          {/* 신뢰 한 줄 (pill) */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 animate-fade-in-up [animation-delay:340ms]">
+            {s.trustPills.map((pill) => (
+              <span
+                key={pill}
+                className="rounded-full border border-black/[0.08] bg-white/70 px-3 py-1 font-mono text-[11px] text-ink-2 backdrop-blur-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-gray-300"
+              >
+                {pill}
+              </span>
+            ))}
           </div>
         </div>
       </section>
@@ -167,8 +184,16 @@ export default function Main({ posts, locale, description }: MainProps) {
                   ) : null}
                   <div className="p-7">
                     <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-accent">
-                        {categoriesData[featured.category || 'dev']?.title || 'Development'}
+                      <span className="flex items-center gap-2">
+                        <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-accent">
+                          {categoriesData[featured.category || 'dev']?.title || 'Development'}
+                        </span>
+                        {featured.pinned && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+                            <Pin className="h-3 w-3" />
+                            {s.pinnedLabel}
+                          </span>
+                        )}
                       </span>
                       <span className="font-mono text-xs text-ink-4 opacity-0 transition-opacity group-hover:opacity-100">
                         Read article →
@@ -211,16 +236,25 @@ export default function Main({ posts, locale, description }: MainProps) {
                         </div>
                       ) : null}
                       <div className="p-5">
-                        <span
-                          className={`text-[10.5px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
-                        >
-                          {categoriesData[p.category || 'dev']?.title || 'Development'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`text-[10.5px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
+                          >
+                            {categoriesData[p.category || 'dev']?.title || 'Development'}
+                          </span>
+                          {p.pinned && (
+                            <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-accent">
+                              <Pin className="h-2.5 w-2.5" />
+                              {s.pinnedLabel}
+                            </span>
+                          )}
+                        </div>
                         <h3 className="mt-2 line-clamp-2 text-[15px] font-medium leading-snug tracking-[-0.01em] transition-colors group-hover:text-accent">
                           {p.title}
                         </h3>
                         <div className="mt-3 font-mono text-[11px] text-ink-4">
                           {formatDate(p.createdAt || p.date, locale)}
+                          {p.readingTime ? ` · ${p.readingTime.minutes} min` : ''}
                         </div>
                       </div>
                     </Link>
