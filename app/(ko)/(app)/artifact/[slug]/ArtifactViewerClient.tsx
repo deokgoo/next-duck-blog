@@ -4,8 +4,15 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { canUseRenderedCache, resolveCacheVerdict, type CacheCheck } from '@/lib/artifacts';
-import { ArrowLeft, Loader2, Lock } from 'lucide-react';
+import {
+  canUseRenderedCache,
+  resolveCacheVerdict,
+  ttlStatus,
+  ttlExpiresAt,
+  TTL_PRESETS,
+  type CacheCheck,
+} from '@/lib/artifacts';
+import { ArrowLeft, Loader2, Lock, Settings2, Copy, Check, Globe, Timer } from 'lucide-react';
 
 interface ArtifactData {
   id: string;
@@ -22,6 +29,8 @@ interface ArtifactData {
   renderedAt?: number;
   summary?: string;
   visibility: 'public' | 'private';
+  /** 만료 시각 (epoch ms). 미설정 = 무한 유지 */
+  expiresAt?: number;
 }
 
 // spec 아티팩트일 때만 로드되는 렌더러 (지연 로딩)
@@ -60,8 +69,141 @@ async function verifySpecHash(spec: string, expectedHash: string): Promise<boole
   }
 }
 
+/**
+ * 헤더 우측 아이콘 메뉴: 링크 복사(누구나) + 가시성·유지기간 편집(관리자만).
+ * 편집은 PUT API(requireAdmin 게이트)에 위임하고, 실패하면 메뉴 안에 오류를 띄운다.
+ */
+function ArtifactShareMenu({
+  slug,
+  artifact,
+  isAdmin,
+  onToggleVisibility,
+  onSetTtl,
+}: {
+  slug: string;
+  artifact: ArtifactData;
+  isAdmin: boolean;
+  onToggleVisibility: () => Promise<boolean>;
+  onSetTtl: (hours: number | null) => Promise<boolean>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const isPublic = artifact.visibility === 'public';
+  const status = ttlStatus(artifact);
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(`${location.origin}/artifact/${slug}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setError('클립보드 복사에 실패했습니다.');
+    }
+  };
+
+  const change = async (fn: () => Promise<boolean>) => {
+    if (await fn()) setError(null);
+    else setError('변경에 실패했습니다. 관리자 권한을 확인하세요.');
+  };
+
+  const visibilityBadge = (interactive: boolean) => (
+    <button
+      onClick={interactive ? () => change(onToggleVisibility) : undefined}
+      disabled={!interactive}
+      title={interactive ? (isPublic ? '클릭하면 비공개로 전환' : '클릭하면 공개로 전환') : undefined}
+      className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
+        isPublic
+          ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+          : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+      } ${interactive ? (isPublic ? 'hover:bg-green-100' : 'hover:bg-gray-200') : 'cursor-default'}`}
+    >
+      {isPublic ? <Globe className="h-3 w-3" /> : <Lock className="h-3 w-3" />}
+      {isPublic ? '공개' : '비공개'}
+    </button>
+  );
+
+  return (
+    <div className="relative shrink-0">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-label="공유 및 설정"
+        title="공유 및 설정"
+        className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+      >
+        <Settings2 className="h-4 w-4" />
+      </button>
+      {open && (
+        <>
+          {/* 바깥 클릭 시 닫기 */}
+          <div className="fixed inset-0 z-10" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 z-20 mt-1.5 w-64 rounded-xl border border-gray-200 bg-white p-2 shadow-lg dark:border-gray-700 dark:bg-gray-900">
+            <button
+              onClick={copyLink}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:text-gray-300 dark:hover:bg-gray-800"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5 text-green-600 dark:text-green-400" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copied ? '링크 복사됨!' : '링크 복사'}
+            </button>
+
+            <div className="my-1.5 border-t border-gray-100 dark:border-gray-800" />
+
+            <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
+              <span className="text-xs text-gray-500 dark:text-gray-400">가시성</span>
+              {visibilityBadge(isAdmin)}
+            </div>
+
+            <div className="px-2.5 py-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="flex items-center gap-1 text-xs text-gray-500 dark:text-gray-400">
+                  <Timer className="h-3 w-3" /> 유지기간
+                </span>
+                <span
+                  className={`text-xs font-medium ${
+                    status.tone === 'red'
+                      ? 'text-red-500'
+                      : status.tone === 'amber'
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-gray-500 dark:text-gray-400'
+                  }`}
+                >
+                  {status.text}
+                </span>
+              </div>
+              {isAdmin && (
+                <div className="mt-1.5 flex flex-wrap gap-1">
+                  {TTL_PRESETS.map((p) => (
+                    <button
+                      key={p.label}
+                      onClick={() => change(() => onSetTtl(p.hours))}
+                      className="rounded-md border border-gray-200 px-2 py-1 text-[11px] font-medium text-gray-600 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {!isAdmin && (
+              <p className="px-2.5 pb-1 text-[11px] text-gray-400 dark:text-gray-500">
+                가시성·유지기간은 관리자만 수정할 수 있습니다.
+              </p>
+            )}
+            {error && <p className="px-2.5 pb-1 text-[11px] text-red-500">{error}</p>}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ArtifactViewerClient({ slug }: { slug: string }) {
-  const { user } = useAuth();
+  const { user, isAuthorized } = useAuth();
   const [artifact, setArtifact] = useState<ArtifactData | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'unauthorized' | 'notfound' | 'error'>('loading');
   // 캐시 검증 결과를 판정 시점의 아티팩트 신원(id + specHash)과 묶어 보관한다.
@@ -115,6 +257,34 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
     };
   }, [slug, user]);
 
+  /** 관리자 PUT 게이트를 통과한 수정만 낙관적으로 로컬 상태에 반영한다 */
+  const put = async (body: Record<string, unknown>): Promise<boolean> => {
+    if (!user) return false;
+    try {
+      const res = await fetch(`/api/artifacts/${slug}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      return res.ok;
+    } catch {
+      return false;
+    }
+  };
+
+  const toggleVisibility = async (): Promise<boolean> => {
+    const next = artifact!.visibility === 'public' ? 'private' : 'public';
+    if (!(await put({ visibility: next }))) return false;
+    setArtifact((a) => (a ? { ...a, visibility: next } : a));
+    return true;
+  };
+
+  const setTtl = async (hours: number | null): Promise<boolean> => {
+    if (!(await put({ ttlHours: hours }))) return false;
+    setArtifact((a) => (a ? { ...a, expiresAt: ttlExpiresAt(hours) } : a));
+    return true;
+  };
+
   if (status === 'loading' || cacheVerdict === 'pending') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-gray-50 dark:bg-gray-900">
@@ -156,7 +326,7 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
 
   return (
     <div className="flex h-screen flex-col bg-gray-50 dark:bg-gray-900">
-      <div className="flex h-11 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-800 dark:bg-gray-900">
+      <div className="relative z-10 flex h-11 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-800 dark:bg-gray-900">
         <Link
           href="/artifact"
           className="flex items-center gap-1 text-xs font-medium text-gray-500 transition-colors hover:text-gray-900 dark:hover:text-white"
@@ -166,7 +336,16 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
         <span className="truncate text-sm font-semibold text-gray-900 dark:text-white">
           {artifact!.title}
         </span>
-        <span className="ml-auto shrink-0 text-xs text-gray-400">{slug}</span>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <span className="hidden text-xs text-gray-400 sm:block">{slug}</span>
+          <ArtifactShareMenu
+            slug={slug}
+            artifact={artifact!}
+            isAdmin={isAuthorized}
+            onToggleVisibility={toggleVisibility}
+            onSetTtl={setTtl}
+          />
+        </div>
       </div>
       {cacheVerdict === 'valid' ? (
         // 정적 HTML 캐시 경로 (ADR 0008): 렌더러 번들을 로드하지 않는다.

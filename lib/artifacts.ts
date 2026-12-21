@@ -135,6 +135,25 @@ export function computeTtlUpdate(
   return { updates: { expiresAt: now + Math.round(t) * HOUR_MS } };
 }
 
+/** TTL 프리셋 → 만료 시각 (epoch ms). hours null = 무한(undefined). 클라이언트 낙관적 갱신용 */
+export function ttlExpiresAt(hours: number | null, now: number = Date.now()): number | undefined {
+  return hours === null ? undefined : now + Math.round(hours) * HOUR_MS;
+}
+
+/** TTL 현재 상태: 무한 / 남은 시간 / 만료 (목록 배지·상세 메뉴 공용) */
+export function ttlStatus(
+  a: { expiresAt?: number },
+  now: number = Date.now()
+): { text: string; tone: 'gray' | 'amber' | 'red' } {
+  if (typeof a.expiresAt !== 'number') return { text: '무한', tone: 'gray' };
+  const ms = a.expiresAt - now;
+  if (ms <= 0) return { text: '만료', tone: 'red' };
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours >= 24) return { text: `${Math.floor(hours / 24)}일 남음`, tone: 'amber' };
+  if (hours >= 1) return { text: `${hours}시간 남음`, tone: 'amber' };
+  return { text: `${Math.max(1, Math.floor(ms / 60_000))}분 남음`, tone: 'amber' };
+}
+
 export function generateSlug(length = 8): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
   let slug = '';
