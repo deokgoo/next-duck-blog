@@ -354,9 +354,16 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
         <p className="text-sm text-gray-600 dark:text-gray-300">
           {status === 'notfound' ? '아티팩트를 찾을 수 없습니다.' : '아티팩트를 불러오지 못했습니다.'}
         </p>
-        <Link href="/artifact" className="text-sm text-primary-600 hover:underline dark:text-primary-400">
-          목록으로 돌아가기
-        </Link>
+        {user ? (
+          <Link href="/artifact" className="text-sm text-primary-600 hover:underline dark:text-primary-400">
+            목록으로 돌아가기
+          </Link>
+        ) : (
+          // 비로그인 상태에서는 목록으로 돌아가는 버튼 비활성화 (숨기지 않음)
+          <span aria-disabled="true" className="cursor-not-allowed select-none text-sm text-gray-400 opacity-50 dark:text-gray-500">
+            목록으로 돌아가기
+          </span>
+        )}
       </div>
     );
   }
@@ -367,12 +374,23 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
   return (
     <div className="flex h-screen flex-col bg-gray-50 dark:bg-gray-900">
       <div className="relative z-10 flex h-11 shrink-0 items-center gap-3 border-b border-gray-200 bg-white px-4 dark:border-gray-800 dark:bg-gray-900">
-        <Link
-          href="/artifact"
-          className="flex items-center gap-1 text-xs font-medium text-gray-500 transition-colors hover:text-gray-900 dark:hover:text-white"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> 목록
-        </Link>
+        {user ? (
+          <Link
+            href="/artifact"
+            className="flex items-center gap-1 text-xs font-medium text-gray-500 transition-colors hover:text-gray-900 dark:hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> 목록
+          </Link>
+        ) : (
+          // 비로그인 상태에서는 목록 버튼 비활성화 (숨기지 않음, 내비게이션 없음)
+          <span
+            aria-disabled="true"
+            title="로그인 후 목록으로 돌아갈 수 있습니다"
+            className="flex cursor-not-allowed select-none items-center gap-1 text-xs font-medium text-gray-400 opacity-50 dark:text-gray-500"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" /> 목록
+          </span>
+        )}
         <span className="truncate text-sm font-semibold text-gray-900 dark:text-white">
           {artifact!.title}
         </span>

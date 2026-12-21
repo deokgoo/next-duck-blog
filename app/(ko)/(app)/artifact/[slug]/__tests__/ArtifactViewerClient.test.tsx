@@ -66,4 +66,21 @@ describe('ArtifactViewerClient slug 교체 (PR #107 review)', () => {
     expect(screen.getByRole('button', { name: /비공개/ })).toBeDefined();
     expect(screen.queryByRole('button', { name: /^공개$/ })).toBeNull();
   });
+  it('비로그인 상태에서는 목록 버튼이 비활성화되고, 로그인하면 링크가 된다', async () => {
+    global.fetch = vi.fn(() =>
+      Promise.resolve(okJson(artifact('a', '제목 A', 'public')))
+    ) as never;
+
+    authState.user = null;
+    authState.isAuthorized = false;
+    const { rerender } = render(<ArtifactViewerClient slug="a" />);
+    expect(await screen.findByText('제목 A')).toBeDefined();
+    const disabled = screen.getByText('목록');
+    expect(disabled.getAttribute('aria-disabled')).toBe('true');
+    expect(disabled.closest('a')).toBeNull();
+
+    authState.user = { getIdToken: async () => 'token' };
+    rerender(<ArtifactViewerClient slug="a" />);
+    await waitFor(() => expect(screen.getByText('목록').closest('a')?.getAttribute('href')).toBe('/artifact'));
+  });
 });
