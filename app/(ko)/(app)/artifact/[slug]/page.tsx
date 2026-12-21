@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
-import Link from 'next/link';
 import { db } from '@/lib/firebaseAdmin';
 import { ARTIFACTS_COLLECTION, isExpired } from '@/lib/artifacts';
 import ArtifactViewerClient from './ArtifactViewerClient';
@@ -99,9 +98,6 @@ export default async function ArtifactViewerPage({
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-50 dark:bg-gray-900">
         <p className="text-sm text-gray-600 dark:text-gray-300">만료되어 삭제된 아티팩트입니다.</p>
-        <Link href="/artifact" className="text-sm text-primary-600 hover:underline dark:text-primary-400">
-          목록으로 돌아가기
-        </Link>
       </div>
     );
   }

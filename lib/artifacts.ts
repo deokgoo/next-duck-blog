@@ -135,6 +135,26 @@ export function computeTtlUpdate(
   return { updates: { expiresAt: now + Math.round(t) * HOUR_MS } };
 }
 
+/** TTL 프리셋 → 만료 시각 (epoch ms). hours null = 무한(undefined). 클라이언트 낙관적 갱신용 */
+export function ttlExpiresAt(hours: number | null, now: number = Date.now()): number | undefined {
+  return hours === null ? undefined : now + Math.round(hours) * HOUR_MS;
+}
+
+/** TTL 현재 상태: 무한 / 남은 시간 / 만료 (목록 배지·상세 메뉴 공용) */
+export function ttlStatus(
+  a: { expiresAt?: number },
+  now: number = Date.now()
+): { text: string; tone: 'gray' | 'amber' | 'red' } {
+  // null(무한 전환 저장값)·NaN·Infinity는 무한으로 취급 (NaN분 남음 방지)
+  if (typeof a.expiresAt !== 'number' || !Number.isFinite(a.expiresAt)) return { text: '무한', tone: 'gray' };
+  const ms = a.expiresAt - now;
+  if (ms <= 0) return { text: '만료', tone: 'red' };
+  const hours = Math.floor(ms / 3_600_000);
+  if (hours >= 24) return { text: `${Math.floor(hours / 24)}일 남음`, tone: 'amber' };
+  if (hours >= 1) return { text: `${hours}시간 남음`, tone: 'amber' };
+  return { text: `${Math.max(1, Math.floor(ms / 60_000))}분 남음`, tone: 'amber' };
+}
+
 export function generateSlug(length = 8): string {
   const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
   let slug = '';
@@ -142,4 +162,10 @@ export function generateSlug(length = 8): string {
     slug += chars[Math.floor(Math.random() * chars.length)];
   }
   return slug;
+}
+/** 관리자 PUT 실패 메시지: 상태 코드별 구분 (null = 네트워크 오류 등 응답 없음) */
+export function artifactPutErrorMessage(status: number | null): string {
+  if (status === 401 || status === 403) return '변경에 실패했습니다. 관리자 권한을 확인하세요.';
+  if (status === 404) return '변경에 실패했습니다. 아티팩트가 삭제됐거나 만료됐을 수 있습니다.';
+  return '변경에 실패했습니다. 잠시 후 다시 시도하세요.';
 }

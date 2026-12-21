@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/lib/auth/AuthContext';
-import { ArtifactMeta, isExpired, TTL_PRESETS } from '@/lib/artifacts';
+import { ArtifactMeta, isExpired, TTL_PRESETS, ttlStatus } from '@/lib/artifacts';
 import {
   Globe,
   Lock,
@@ -67,17 +67,6 @@ function VisibilityBadge({ artifact, onToggle }: { artifact: ArtifactMeta; onTog
       {isPublic ? '공개' : '비공개'}
     </button>
   );
-}
-
-/** TTL 현재 상태: 무한 / 남은 시간 / 만료 */
-function ttlStatus(a: ArtifactMeta): { text: string; tone: 'gray' | 'amber' | 'red' } {
-  if (typeof a.expiresAt !== 'number') return { text: '무한', tone: 'gray' };
-  const ms = a.expiresAt - Date.now();
-  if (ms <= 0) return { text: '만료', tone: 'red' };
-  const hours = Math.floor(ms / 3_600_000);
-  if (hours >= 24) return { text: `${Math.floor(hours / 24)}일 남음`, tone: 'amber' };
-  if (hours >= 1) return { text: `${hours}시간 남음`, tone: 'amber' };
-  return { text: `${Math.max(1, Math.floor(ms / 60_000))}분 남음`, tone: 'amber' };
 }
 
 function FavoriteStar({ artifact, onToggle }: { artifact: ArtifactMeta; onToggle: () => void }) {
