@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { toMeta, canUseRenderedCache, resolveCacheVerdict, isExpired, computeTtlUpdate, TTL_PRESETS, ttlStatus, ttlExpiresAt } from '@/lib/artifacts';
+import { toMeta, canUseRenderedCache, resolveCacheVerdict, isExpired, computeTtlUpdate, TTL_PRESETS, ttlStatus, ttlExpiresAt, artifactPutErrorMessage } from '@/lib/artifacts';
 import {
   specHash,
   renderedCacheBytes,
@@ -302,6 +302,12 @@ describe('ttlStatus', () => {
     expect(ttlStatus({}, now)).toEqual({ text: '무한', tone: 'gray' });
   });
 
+  it('expiresAt null(무한 전환 저장값)·NaN·Infinity → 무한', () => {
+    expect(ttlStatus({ expiresAt: null as unknown as number }, now)).toEqual({ text: '무한', tone: 'gray' });
+    expect(ttlStatus({ expiresAt: Number.NaN }, now)).toEqual({ text: '무한', tone: 'gray' });
+    expect(ttlStatus({ expiresAt: Number.POSITIVE_INFINITY }, now)).toEqual({ text: '무한', tone: 'gray' });
+  });
+
   it('과거 시각 → 만료', () => {
     expect(ttlStatus({ expiresAt: now - 1 }, now)).toEqual({ text: '만료', tone: 'red' });
   });
@@ -323,5 +329,14 @@ describe('ttlExpiresAt', () => {
   it('양의 시간 → 지금부터 N시간 후 만료 시각', () => {
     expect(ttlExpiresAt(24, now)).toBe(now + 24 * 3_600_000);
     expect(ttlExpiresAt(1, now)).toBe(now + 3_600_000);
+  });
+});
+describe('artifactPutErrorMessage', () => {
+  it('401/403은 권한, 404는 삭제·만료, 그 외·네트워크는 일반 오류', () => {
+    expect(artifactPutErrorMessage(401)).toContain('관리자 권한');
+    expect(artifactPutErrorMessage(403)).toContain('관리자 권한');
+    expect(artifactPutErrorMessage(404)).toContain('삭제됐거나 만료');
+    expect(artifactPutErrorMessage(500)).toContain('다시 시도');
+    expect(artifactPutErrorMessage(null)).toContain('다시 시도');
   });
 });

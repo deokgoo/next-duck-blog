@@ -9,6 +9,7 @@ import {
   resolveCacheVerdict,
   ttlStatus,
   ttlExpiresAt,
+  artifactPutErrorMessage,
   TTL_PRESETS,
   type CacheCheck,
 } from '@/lib/artifacts';
@@ -83,18 +84,29 @@ function ArtifactShareMenu({
   slug: string;
   artifact: ArtifactData;
   isAdmin: boolean;
-  onToggleVisibility: () => Promise<boolean>;
-  onSetTtl: (hours: number | null) => Promise<boolean>;
+  onToggleVisibility: () => Promise<string | null>;
+  onSetTtl: (hours: number | null) => Promise<string | null>;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open]);
   const isPublic = artifact.visibility === 'public';
   const status = ttlStatus(artifact);
 
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(`${location.origin}/artifact/${slug}`);
+      setError(null);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -102,15 +114,20 @@ function ArtifactShareMenu({
     }
   };
 
-  const change = async (fn: () => Promise<boolean>) => {
-    if (await fn()) setError(null);
-    else setError('변경에 실패했습니다. 관리자 권한을 확인하세요.');
+  const change = async (fn: () => Promise<string | null>) => {
+    if (pending) return;
+    setPending(true);
+    try {
+      setError(await fn());
+    } finally {
+      setPending(false);
+    }
   };
 
   const visibilityBadge = (interactive: boolean) => (
     <button
       onClick={interactive ? () => change(onToggleVisibility) : undefined}
-      disabled={!interactive}
+      disabled={!interactive || pending}
       title={interactive ? (isPublic ? '클릭하면 비공개로 전환' : '클릭하면 공개로 전환') : undefined}
       className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-colors ${
         isPublic
@@ -127,6 +144,8 @@ function ArtifactShareMenu({
     <div className="relative shrink-0">
       <button
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-haspopup="true"
         aria-label="공유 및 설정"
         title="공유 및 설정"
         className="rounded-lg p-1.5 text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
@@ -154,7 +173,7 @@ function ArtifactShareMenu({
 
             <div className="flex items-center justify-between gap-2 px-2.5 py-1.5">
               <span className="text-xs text-gray-500 dark:text-gray-400">가시성</span>
-              {visibilityBadge(isAdmin)}
+              {visibilityBadge(isAdmin && !pending)}
             </div>
 
             <div className="px-2.5 py-1.5">
@@ -180,7 +199,8 @@ function ArtifactShareMenu({
                     <button
                       key={p.label}
                       onClick={() => change(() => onSetTtl(p.hours))}
-                      className="rounded-md border border-gray-200 px-2 py-1 text-[11px] font-medium text-gray-600 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"
+                      disabled={pending}
+                      className="rounded-md border border-gray-200 px-2 py-1 text-[11px] font-medium text-gray-600 transition-colors hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800"
                     >
                       {p.label}
                     </button>
@@ -271,36 +291,38 @@ export default function ArtifactViewerClient({ slug }: { slug: string }) {
   /** 관리자 PUT 게이트를 통과한 수정만 낙관적으로 로컬 상태에 반영한다.
    *  대상 slug는 연산 시작 시점 값으로 고정한다 — 진행 중 slug가 교체돼도
    *  이전 상태로 계산한 값이 새 slug에 쓰이지 않는다 (PR #107 review). */
-  const put = async (targetSlug: string, body: Record<string, unknown>): Promise<boolean> => {
-    if (!user) return false;
+  const put = async (targetSlug: string, body: Record<string, unknown>): Promise<string | null> => {
+    if (!user) return artifactPutErrorMessage(401);
     try {
       const res = await fetch(`/api/artifacts/${targetSlug}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
       });
-      return res.ok;
+      return res.ok ? null : artifactPutErrorMessage(res.status);
     } catch {
-      return false;
+      return artifactPutErrorMessage(null);
     }
   };
 
-  const toggleVisibility = async (): Promise<boolean> => {
+  const toggleVisibility = async (): Promise<string | null> => {
     const target = artifact;
-    if (!target || target.id !== slug) return false;
+    if (!target || target.id !== slug) return artifactPutErrorMessage(null);
     const next = target.visibility === 'public' ? 'private' : 'public';
-    if (!(await put(target.id, { visibility: next }))) return false;
+    const error = await put(target.id, { visibility: next });
+    if (error) return error;
     // 완료 시점에 다른 아티팩트로 교체됐으면 그 상태를 오염시키지 않는다
     setArtifact((a) => (a && a.id === target.id ? { ...a, visibility: next } : a));
-    return true;
+    return null;
   };
 
-  const setTtl = async (hours: number | null): Promise<boolean> => {
+  const setTtl = async (hours: number | null): Promise<string | null> => {
     const target = artifact;
-    if (!target || target.id !== slug) return false;
-    if (!(await put(target.id, { ttlHours: hours }))) return false;
+    if (!target || target.id !== slug) return artifactPutErrorMessage(null);
+    const error = await put(target.id, { ttlHours: hours });
+    if (error) return error;
     setArtifact((a) => (a && a.id === target.id ? { ...a, expiresAt: ttlExpiresAt(hours) } : a));
-    return true;
+    return null;
   };
 
   if (status === 'loading' || settledSlug !== slug || (status === 'ready' && artifact?.id !== slug) || cacheVerdict === 'pending') {
