@@ -27,6 +27,11 @@ vi.mock('@/lib/revalidation', () => ({
   revalidateOnPostUpdate: (...args: unknown[]) => mockRevalidate(...args),
 }));
 
+// FieldValue.delete() sentinel을 식별 가능한 값으로 대체한다
+vi.mock('firebase-admin/firestore', () => ({
+  FieldValue: { delete: () => '__FIELD_DELETE__' },
+}));
+
 import { PATCH } from '../route';
 
 function makeDoc(id: string, data: Record<string, unknown>) {
@@ -182,6 +187,42 @@ describe('PATCH /api/admin/post-meta', () => {
       expect(updates.layout).toBeUndefined();
       expect(updates.status).toBeUndefined();
       expect(updates.lastmod).toBeTruthy();
+    });
+
+    it('pin 시 pinnedAt(등록 시각)을 함께 저장한다', async () => {
+      docs = [makeDoc('d1', { slug: 'hello', category: 'dev', tags: [] })];
+      const res = await PATCH(request({ slug: 'hello', pinned: true }));
+      expect(res.status).toBe(200);
+      const updates = mockSet.mock.calls[0][0];
+      expect(typeof updates.pinnedAt).toBe('string');
+      expect(new Date(updates.pinnedAt as string).getTime()).not.toBeNaN();
+    });
+
+    it('unpin 시 pinnedAt을 필드 삭제한다', async () => {
+      docs = [makeDoc('d1', { slug: 'hello', pinned: true, pinnedAt: '2026-01-01T00:00:00.000Z' })];
+      const res = await PATCH(request({ slug: 'hello', pinned: false }));
+      expect(res.status).toBe(200);
+      const updates = mockSet.mock.calls[0][0];
+      expect(updates.pinned).toBe(false);
+      expect(updates.pinnedAt).toBe('__FIELD_DELETE__');
+    });
+
+    it('pin 상태가 바뀌지 않는 요청은 pinnedAt을 건드리지 않는다', async () => {
+      docs = [
+        makeDoc('d1', {
+          slug: 'hello',
+          pinned: true,
+          pinnedAt: '2026-01-01T00:00:00.000Z',
+          category: 'dev',
+          tags: [],
+        }),
+      ];
+      const res = await PATCH(request({ slug: 'hello', pinned: true, category: 'ai' }));
+      expect(res.status).toBe(200);
+      const updates = mockSet.mock.calls[0][0];
+      expect(updates.pinned).toBeUndefined();
+      expect(updates.pinnedAt).toBeUndefined();
+      expect(updates.category).toBe('ai');
     });
 
     it('pin이 이미 3개면 4번째 pin 시도는 400 (이유 포함, 쓰기 없음)', async () => {
