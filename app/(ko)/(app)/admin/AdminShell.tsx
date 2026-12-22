@@ -15,11 +15,13 @@ import {
   LogOut,
   Menu,
   X,
+  Pin,
 } from 'lucide-react';
 
 const navItems = [
   { name: '대시보드', href: '/admin', icon: LayoutDashboard },
   { name: '새 글 쓰기', href: '/admin/editor', icon: SquarePen },
+  { name: '고정 관리', href: '/admin/pins', icon: Pin },
   { name: '댓글 관리', href: '/admin/comments', icon: MessageSquare },
   { name: '블로그 아이디어', href: '/admin/blog-ideas', icon: Lightbulb },
   { name: '캐시 관리', href: '/admin/cache', icon: Database },
