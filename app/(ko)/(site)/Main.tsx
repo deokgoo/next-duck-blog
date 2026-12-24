@@ -51,7 +51,7 @@ export default function Main({ posts, locale, description }: MainProps) {
   // 추천 카드 열 수는 개수에 맞춘다 (1개가 1/3 폭으로 쪼그라들지 않게).
   const recommendedGridClass =
     recommended.length >= 3
-      ? 'sm:grid-cols-2 lg:grid-cols-3'
+      ? 'md:grid-cols-3'
       : recommended.length === 2
         ? 'sm:grid-cols-2'
         : 'sm:max-w-xl';
@@ -63,9 +63,6 @@ export default function Main({ posts, locale, description }: MainProps) {
 
   const postHref = (p: LocalizedPost) =>
     `${localePrefix}/blog/${p.category || 'dev'}/${p.slug}`;
-
-  const tagColor = (i: number) =>
-    ['text-accent', 'text-accent-3', 'text-accent-2'][i % 3];
 
   return (
     <div className="bg-white text-ink dark:bg-black dark:text-gray-100">
@@ -132,7 +129,7 @@ export default function Main({ posts, locale, description }: MainProps) {
                   className="group flex h-full flex-col rounded-xl bg-white p-6 shadow-v-border transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-v-card dark:bg-transparent dark:shadow-v-border-dark dark:hover:shadow-v-card-dark"
                 >
                   <span
-                    className={`text-[11px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
+                    className="text-[11px] font-medium uppercase tracking-[0.1em] text-accent"
                   >
                     {categoriesData[post.category || 'dev']?.title || 'Development'}
                   </span>
@@ -182,7 +179,7 @@ export default function Main({ posts, locale, description }: MainProps) {
                   >
                     <span className="min-w-0">
                       <span
-                        className={`text-[10.5px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
+                        className="text-[10.5px] font-medium uppercase tracking-[0.1em] text-accent"
                       >
                         {categoriesData[post.category || 'dev']?.title || 'Development'}
                       </span>
