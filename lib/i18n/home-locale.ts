@@ -26,7 +26,8 @@ export interface HomeStrings {
   allPosts: string;
   noPosts: string;
   posts: string; // "posts" 단위
-  pinnedLabel: string; // pin된 글의 "고정" 배지
+  recommended: string; // '작가 추천' 섹션 제목 (pin된 글)
+  recommendedMeta: string; // 추천 섹션 오른쪽 보조 문구
   trustPills: string[]; // 히어로 아래 신뢰 한 줄 (pill)
 }
 
@@ -41,7 +42,7 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     ctaProjects: '프로젝트',
     categories: '카테고리',
     categoriesMeta: '4 · 59 posts',
-    recent: '최근 글',
+    recent: '최신 글',
     recentMeta: '→ 아카이브',
     projects: '선정 프로젝트',
     projectsMeta: '→ github',
@@ -54,7 +55,8 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     allPosts: '전체 글 →',
     noPosts: '아직 게시된 글이 없습니다.',
     posts: 'posts',
-    pinnedLabel: '고정',
+    recommended: '작가 추천',
+    recommendedMeta: '먼저 읽어보세요',
     trustPills: ['8년차 프론트엔드', 'artifact-renderer', '로컬 AI'],
   },
   en: {
@@ -67,7 +69,7 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     ctaProjects: 'Projects',
     categories: 'Categories',
     categoriesMeta: '4 · 59 posts',
-    recent: 'Recent posts',
+    recent: 'Latest posts',
     recentMeta: '→ archive',
     projects: 'Selected projects',
     projectsMeta: '→ github',
@@ -80,7 +82,8 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     allPosts: 'All posts →',
     noPosts: 'No posts yet.',
     posts: 'posts',
-    pinnedLabel: 'Pinned',
+    recommended: "Author's picks",
+    recommendedMeta: 'Start here',
     trustPills: ['Frontend, 8 years', 'artifact-renderer', 'Local AI'],
   },
   jp: {
@@ -106,7 +109,8 @@ export const homeStrings: Record<Locale, HomeStrings> = {
     allPosts: 'すべての記事 →',
     noPosts: 'まだ記事がありません。',
     posts: '記事',
-    pinnedLabel: '固定',
+    recommended: '著者おすすめ',
+    recommendedMeta: 'まずはこちら',
     trustPills: ['フロントエンド 8年目', 'artifact-renderer', 'ローカルAI'],
   },
 };

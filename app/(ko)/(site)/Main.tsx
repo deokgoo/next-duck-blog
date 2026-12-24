@@ -8,9 +8,9 @@ import { getHomeStrings } from '@/lib/i18n/home-locale';
 import type { Locale } from '@/lib/i18n/messages';
 import type { Post, LocalizedPost } from '@/lib/types';
 import { sortHomePosts } from '@/lib/homePosts';
+import { splitHomeSections } from '@/lib/homeSections';
 import { formatDate } from 'pliny/utils/formatDate';
 import * as LucideIcons from 'lucide-react';
-import { Pin } from 'lucide-react';
 
 type MainProps = {
   posts: Post[];
@@ -46,8 +46,15 @@ export default function Main({ posts, locale, description }: MainProps) {
   // pin된 글이 먼저, 그 안에서 날짜 내림차순 (메인 전용 정렬)
   const visiblePosts = sortHomePosts(localeFiltered);
 
-  const featured = visiblePosts[0];
-  const recentList = visiblePosts.slice(1, 4);
+  // 작가 추천(pin)과 최신 글(추천 제외)로 분할. 정렬 순서는 그대로 보존된다.
+  const { recommended, latest } = splitHomeSections(visiblePosts);
+  // 추천 카드 열 수는 개수에 맞춘다 (1개가 1/3 폭으로 쪼그라들지 않게).
+  const recommendedGridClass =
+    recommended.length >= 3
+      ? 'sm:grid-cols-2 lg:grid-cols-3'
+      : recommended.length === 2
+        ? 'sm:grid-cols-2'
+        : 'sm:max-w-xl';
   const totalPosts = visiblePosts.length;
 
   // 한글은 루트 라우트, en/jp는 /en, /jp 프리픽스.
@@ -108,6 +115,93 @@ export default function Main({ posts, locale, description }: MainProps) {
         </div>
       </section>
 
+      {/* 작가 추천 (pin된 글) */}
+      {recommended.length > 0 && (
+        <section className="mx-auto max-w-5xl px-8 pb-8 pt-14">
+          <Reveal>
+            <div className="mb-6 flex items-baseline justify-between">
+              <h2 className="text-xl font-semibold tracking-[-0.02em]">{s.recommended}</h2>
+              <span className="font-mono text-xs text-ink-4">{s.recommendedMeta}</span>
+            </div>
+          </Reveal>
+          <div className={`grid grid-cols-1 gap-4 ${recommendedGridClass}`}>
+            {recommended.map((post, i) => (
+              <Reveal key={post.slug} delay={i * 80} y={16} className="h-full">
+                <Link
+                  href={postHref(post)}
+                  className="group flex h-full flex-col rounded-xl bg-white p-6 shadow-v-border transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-v-card dark:bg-transparent dark:shadow-v-border-dark dark:hover:shadow-v-card-dark"
+                >
+                  <span
+                    className={`text-[11px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
+                  >
+                    {categoriesData[post.category || 'dev']?.title || 'Development'}
+                  </span>
+                  <h3 className="mt-3 text-lg font-semibold leading-snug tracking-[-0.02em] transition-colors group-hover:text-accent">
+                    {post.title}
+                  </h3>
+                  <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-2 dark:text-gray-400">
+                    {post.summary}
+                  </p>
+                  <div className="mt-auto pt-5 font-mono text-xs text-ink-4">
+                    {formatDate(post.createdAt || post.date, locale)}
+                    {post.readingTime ? ` · ${post.readingTime.minutes} min` : ''}
+                  </div>
+                </Link>
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 최신 글 (추천과 중복 없음) */}
+      {(latest.length > 0 || visiblePosts.length === 0) && (
+        <section
+          className={`mx-auto max-w-5xl px-8 pb-14 ${recommended.length > 0 ? 'pt-8' : 'pt-14'}`}
+        >
+          <Reveal>
+            <div className="mb-2 flex items-baseline justify-between">
+              <h2 className="text-xl font-semibold tracking-[-0.02em]">{s.recent}</h2>
+              <Link
+                href={`${localePrefix}/blog`}
+                className="font-mono text-xs text-ink-4 transition-colors hover:text-ink dark:hover:text-white"
+              >
+                {s.recentMeta}
+              </Link>
+            </div>
+          </Reveal>
+
+          {visiblePosts.length === 0 ? (
+            <p className="py-10 text-center text-sm text-ink-3">{s.noPosts}</p>
+          ) : (
+            <div>
+              {latest.map((post, i) => (
+                <Reveal key={post.slug} delay={i * 60} y={12}>
+                  <Link
+                    href={postHref(post)}
+                    className="group flex items-baseline justify-between gap-6 border-b border-black/[0.06] py-4 dark:border-white/10"
+                  >
+                    <span className="min-w-0">
+                      <span
+                        className={`text-[10.5px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
+                      >
+                        {categoriesData[post.category || 'dev']?.title || 'Development'}
+                      </span>
+                      <span className="mt-1 block text-[15px] font-medium leading-snug tracking-[-0.01em] transition-colors group-hover:text-accent">
+                        {post.title}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono text-[11px] text-ink-4">
+                      {formatDate(post.createdAt || post.date, locale)}
+                      {post.readingTime ? ` · ${post.readingTime.minutes} min` : ''}
+                    </span>
+                  </Link>
+                </Reveal>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
       {/* Categories */}
       <section className="mx-auto max-w-5xl px-8 py-14">
         <Reveal>
@@ -144,126 +238,6 @@ export default function Main({ posts, locale, description }: MainProps) {
             );
           })}
         </div>
-      </section>
-
-      {/* Recent posts */}
-      <section className="mx-auto max-w-5xl px-8 py-14">
-        <Reveal>
-          <div className="mb-6 flex items-baseline justify-between">
-            <h2 className="text-xl font-semibold tracking-[-0.02em]">{s.recent}</h2>
-            <Link
-              href={`${localePrefix}/blog`}
-              className="font-mono text-xs text-ink-4 transition-colors hover:text-ink dark:hover:text-white"
-            >
-              {s.recentMeta}
-            </Link>
-          </div>
-        </Reveal>
-
-        {visiblePosts.length === 0 ? (
-          <p className="py-10 text-center text-sm text-ink-3">{s.noPosts}</p>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-            {/* Featured */}
-            {featured && (
-              <Reveal className="lg:col-span-3" y={20}>
-                <Link
-                  href={postHref(featured)}
-                  className="group relative block h-full overflow-hidden rounded-xl bg-white shadow-v-card transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-card dark:bg-transparent dark:shadow-v-card-dark lg:col-span-3"
-                >
-                  {Array.isArray(featured.images) && featured.images[0] ? (
-                    <div className="aspect-[16/9] w-full overflow-hidden">
-                      <NextImage
-                        src={featured.images[0]}
-                        alt={featured.title}
-                        width={800}
-                        height={450}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                      />
-                    </div>
-                  ) : null}
-                  <div className="p-7">
-                    <div className="flex items-center justify-between">
-                      <span className="flex items-center gap-2">
-                        <span className="text-[11px] font-medium uppercase tracking-[0.1em] text-accent">
-                          {categoriesData[featured.category || 'dev']?.title || 'Development'}
-                        </span>
-                        {featured.pinned && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
-                            <Pin className="h-3 w-3" />
-                            {s.pinnedLabel}
-                          </span>
-                        )}
-                      </span>
-                      <span className="font-mono text-xs text-ink-4 opacity-0 transition-opacity group-hover:opacity-100">
-                        Read article →
-                      </span>
-                    </div>
-                    <h3 className="mt-3 text-2xl font-semibold leading-snug tracking-[-0.02em] transition-colors group-hover:text-accent">
-                      {featured.title}
-                    </h3>
-                    <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-ink-2 dark:text-gray-400">
-                      {featured.summary}
-                    </p>
-                    <div className="mt-5 font-mono text-xs text-ink-4">
-                      {formatDate(featured.createdAt || featured.date, locale)}
-                      {featured.readingTime ? ` · ${featured.readingTime.minutes} min` : ''}
-                    </div>
-                  </div>
-                </Link>
-              </Reveal>
-            )}
-
-            {/* List */}
-            <div className="flex flex-col gap-3 lg:col-span-2">
-              {recentList.map((p, i) => {
-                const thumbSrc = Array.isArray(p.images) ? p.images[0] : p.images;
-                return (
-                  <Reveal key={p.slug} delay={80 + i * 80} y={16}>
-                    <Link
-                      href={postHref(p)}
-                      className="group block overflow-hidden rounded-lg bg-white shadow-v-border transition-all duration-200 ease-out hover:-translate-y-0.5 hover:shadow-v-card dark:bg-transparent dark:shadow-v-border-dark dark:hover:shadow-v-card-dark"
-                    >
-                      {thumbSrc ? (
-                        <div className="aspect-[16/9] w-full overflow-hidden">
-                          <NextImage
-                            src={thumbSrc}
-                            alt={p.title}
-                            width={400}
-                            height={225}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                          />
-                        </div>
-                      ) : null}
-                      <div className="p-5">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className={`text-[10.5px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
-                          >
-                            {categoriesData[p.category || 'dev']?.title || 'Development'}
-                          </span>
-                          {p.pinned && (
-                            <span className="inline-flex items-center gap-0.5 text-[10px] font-medium text-accent">
-                              <Pin className="h-2.5 w-2.5" />
-                              {s.pinnedLabel}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="mt-2 line-clamp-2 text-[15px] font-medium leading-snug tracking-[-0.01em] transition-colors group-hover:text-accent">
-                          {p.title}
-                        </h3>
-                        <div className="mt-3 font-mono text-[11px] text-ink-4">
-                          {formatDate(p.createdAt || p.date, locale)}
-                          {p.readingTime ? ` · ${p.readingTime.minutes} min` : ''}
-                        </div>
-                      </div>
-                    </Link>
-                  </Reveal>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </section>
 
       {/* About / Portfolio */}
