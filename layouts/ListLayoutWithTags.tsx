@@ -19,10 +19,6 @@ interface ListLayoutProps {
   tags?: Record<string, number>;
 }
 
-// 홈(Main.tsx)과 동일한 accent 순환 — 토큰 재사용
-const tagColor = (i: number) =>
-  ['text-accent', 'text-accent-3', 'text-accent-2'][i % 3];
-
 export default function ListLayoutWithTags({
   posts,
   title,
@@ -116,7 +112,7 @@ export default function ListLayoutWithTags({
           <p className="py-16 text-center text-sm text-ink-3">아직 게시된 글이 없습니다.</p>
         ) : (
           <ul className="flex flex-col gap-4">
-            {displayPosts.map((post, i) => {
+            {displayPosts.map((post) => {
               const { slug, date, title, summary, tags, createdAt, category, images } = post;
               const displayDate = createdAt || date;
               const path = `blog/${category || 'dev'}/${slug}`;
@@ -139,7 +135,7 @@ export default function ListLayoutWithTags({
                     <div className="p-6 sm:p-7">
                       <div className="flex items-center justify-between gap-4">
                         <span
-                          className={`text-[11px] font-medium uppercase tracking-[0.1em] ${tagColor(i)}`}
+                          className="text-[11px] font-medium uppercase tracking-[0.1em] text-accent"
                         >
                           {category || 'dev'}
                         </span>
