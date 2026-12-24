@@ -392,7 +392,7 @@ export default function AdminOverlay() {
                       />
                     </div>
 
-                    {/* 메인 고정 */}
+                    {/* 작가 추천 */}
                     <div>
                       <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-gray-700 dark:text-gray-300">
                         <input
@@ -405,11 +405,11 @@ export default function AdminOverlay() {
                           }
                           className="h-4 w-4 rounded border-gray-300 text-black focus:ring-black dark:border-gray-600 dark:bg-gray-800 dark:focus:ring-white"
                         />
-                        메인에 고정
+                        작가 추천에 표시
                       </label>
                       <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                        메인 '최근 글' 맨 위에 표시됩니다. 최대 3개이며, 미전시(Draft) 글은
-                        메인에 나오지 않습니다.
+                        메인 '작가 추천' 섹션에 표시되고 최신 글에서는 제외됩니다. 최대
+                        3개이며, 미전시(Draft) 글은 메인에 나오지 않습니다.
                       </p>
                     </div>
 

@@ -163,7 +163,7 @@ export default function AdminListClient() {
         );
       } else {
         const error = await res.json().catch(() => ({}));
-        alert(error.error || '고정 상태 변경에 실패했습니다.');
+        alert(error.error || '작가 추천 상태 변경에 실패했습니다.');
       }
     } catch (error) {
       console.error('Error toggling pin:', error);
@@ -298,7 +298,7 @@ export default function AdminListClient() {
                       {post.pinned && (
                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700 dark:border-amber-600/50 dark:bg-amber-900/20 dark:text-amber-400">
                           <Pin className="h-3 w-3" />
-                          고정
+                          추천
                         </span>
                       )}
                       {getDisplayStatus(post) === 'draft' && (
@@ -460,8 +460,8 @@ export default function AdminListClient() {
                             ? 'text-amber-500 hover:text-amber-600'
                             : 'text-gray-400 hover:text-black dark:hover:text-white'
                         }`}
-                        title={post.pinned ? '메인에서 고정 해제' : '메인에 고정 (최대 3개)'}
-                        aria-label={post.pinned ? '메인에서 고정 해제' : '메인에 고정'}
+                        title={post.pinned ? '작가 추천에서 해제' : '작가 추천에 표시 (최대 3개)'}
+                        aria-label={post.pinned ? '작가 추천에서 해제' : '작가 추천에 표시'}
                       >
                         <Pin className="h-4 w-4" />
                       </button>
@@ -486,8 +486,9 @@ export default function AdminListClient() {
           </tbody>
         </table>
         <p className="mt-3 text-xs text-gray-400 dark:text-gray-500">
-          고정(최대 3개)은 메인 '최근 글' 맨 위에 표시됩니다. 미전시(Draft) 글은 고정할 수
-          있으나 메인에는 표시되지 않습니다.
+          작가 추천(최대 3개)은 메인 '작가 추천' 섹션에 표시되고, 최신 글 목록에서는
+          제외됩니다. 미전시(Draft) 글은 추천으로 지정할 수 있으나 메인에는 표시되지
+          않습니다.
         </p>
       </div>
 
