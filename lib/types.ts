@@ -23,6 +23,7 @@ export type Post = {
   category?: string; // 'dev' | 'travel' | 'hobby' | 'life'
   layout?: string;
   pinned?: boolean; // 메인 '최근 글' 고정 (최대 3개, 서버에서 강제). 없으면 false로 취급
+  pinnedAt?: string; // pin 등록 시각(ISO). pin 그룹 표시 순서(최신 등록이 위). 없으면 그룹 내 후순위
   images?: string | string[];
   authors?: string[];
   lastmod?: string;
