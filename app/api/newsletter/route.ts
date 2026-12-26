@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { sendWelcomeEmail } from '@/lib/email';
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,6 +28,8 @@ export async function POST(req: NextRequest) {
     });
 
     if (response.ok) {
+      // 구독 성공 후 웰컴 이메일 발송 (실패해도 구독 응답에는 영향 없음)
+      await sendWelcomeEmail(email);
       return NextResponse.json({ message: 'Successfully subscribed!' });
     } else {
       const errorData = await response.json();

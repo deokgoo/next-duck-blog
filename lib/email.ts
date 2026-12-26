@@ -1,6 +1,8 @@
 import 'server-only'
 
 import { Resend } from 'resend'
+import { renderWelcomeEmail } from './email-templates.mjs'
+import siteMetadata from '@/data/siteMetadata'
 
 // Environment variables
 const RESEND_API_KEY = process.env.RESEND_API_KEY
@@ -152,5 +154,36 @@ export async function sendReplyNotification({
     })
   } catch (error) {
     console.error('[email] Failed to send reply notification:', error)
+  }
+}
+
+/**
+ * Sends a welcome email to a newly confirmed newsletter subscriber.
+ * Errors are logged but never thrown — email delivery is non-blocking.
+ */
+export async function sendWelcomeEmail(toEmail: string): Promise<void> {
+  const resend = getResendClient()
+  if (!resend) return
+
+  if (!toEmail) {
+    return
+  }
+
+  const { subject, html } = renderWelcomeEmail({
+    siteUrl: SITE_URL,
+    siteTitle: siteMetadata.title,
+    description: siteMetadata.description,
+    contactEmail: siteMetadata.email,
+  })
+
+  try {
+    await resend.emails.send({
+      from: EMAIL_FROM,
+      to: toEmail,
+      subject,
+      html,
+    })
+  } catch (error) {
+    console.error('[email] Failed to send welcome email:', error)
   }
 }
