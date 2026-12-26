@@ -2,8 +2,7 @@
 
 import NextImage, { ImageProps } from 'next/image';
 import { useState, useCallback, useEffect } from 'react';
-
-const FALLBACK_IMAGE = '/static/images/logo.png';
+import Logo from '@/data/logo.svg';
 
 interface ImageComponentProps extends ImageProps {
   /** figure/figcaption 래퍼를 생략 (썸네일 등 레이아웃 제어용) */
@@ -27,21 +26,12 @@ const Image = ({ alt, src, bare = true, ...rest }: ImageComponentProps) => {
   // const handleOpen = useCallback(() => setIsOpen(true), []);
   // const handleClose = useCallback(() => setIsOpen(false), []);
 
-  const handleError = useCallback(() => {
-    // 이미 폴백 이미지인 경우 제외하고, 에러 발생 시 폴백 이미지로 전환
-    if (currentSrc !== FALLBACK_IMAGE) {
-      setFailed(true);
-      setCurrentSrc(FALLBACK_IMAGE);
-    }
-  }, [currentSrc]);
+  const handleError = useCallback(() => setFailed(true), []);
 
   // src가 undefined, null, 또는 빈 문자열인 경우 즉시 폴백 이미지 사용
   const isSrcValid = src && typeof src === 'string' && src.trim() !== '';
-  const resolvedSrc = !isSrcValid || failed ? FALLBACK_IMAGE : currentSrc;
-
-  // src가 유효하지 않거나 실패한 경우, NextImage 대신 <img> 태그를 사용하여 폴백 이미지 렌더링
-  // NextImage는 src가 undefined일 때 렌더링하지 않거나 에러를 던질 수 있으므로
-  const shouldUseFallbackImg = !isSrcValid || failed;
+  // src가 유효하지 않거나 로드 실패 시 인라인 SVG 로고로 폴백 (currentColor로 라이트/다크 모두 대응)
+  const shouldUseFallback = !isSrcValid || failed;
 
   const { className: customClassName, ...otherProps } = rest;
 
@@ -64,20 +54,13 @@ const Image = ({ alt, src, bare = true, ...rest }: ImageComponentProps) => {
 
   const finalClasses = customClassName ? `${defaultClasses} ${customClassName}`.trim() : defaultClasses;
 
-  const imgElement = shouldUseFallbackImg ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      alt={alt}
-      src={FALLBACK_IMAGE}
-      {...(otherProps as any)}
-      className={finalClasses}
-      // onClick={handleOpen} // 클릭 시 확대 기능 제거
-    />
+  const imgElement = shouldUseFallback ? (
+    <Logo className={finalClasses} aria-hidden="true" />
   ) : !rest.width && !rest.height && !rest.fill ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
       alt={alt}
-      src={resolvedSrc as string}
+      src={currentSrc as string}
       {...(otherProps as any)}
       className={finalClasses}
       onError={handleError}
@@ -86,7 +69,7 @@ const Image = ({ alt, src, bare = true, ...rest }: ImageComponentProps) => {
   ) : (
     <NextImage
       alt={alt}
-      src={resolvedSrc}
+      src={currentSrc}
       {...otherProps}
       className={finalClasses}
       onError={handleError}
