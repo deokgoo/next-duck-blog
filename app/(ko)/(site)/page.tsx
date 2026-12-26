@@ -38,6 +38,9 @@ export function homeMetadata(options: {
   return {
     title: options.title,
     description: options.description,
+    // PWA 설치 프롬프트는 메인에서만 뜨도록 manifest를 홈에만 연결한다.
+    // 글 페이지에는 manifest가 없어 설치 조건이 갖춰지지 않는다.
+    manifest: '/static/favicons/site.webmanifest',
     alternates: {
       canonical: url,
       ...homeHreflang(),
