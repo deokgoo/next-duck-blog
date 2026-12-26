@@ -41,6 +41,9 @@ const { config: dotenvConfig } = require('dotenv');
 dotenvConfig({ path: path.join(__dirname, '../.env.local') });
 
 const { renderBroadcastEmail } = await import('../lib/email-templates.mjs');
+const { buildUnsubscribeUrl, unsubscribeSecretFromEnv } = await import(
+  '../lib/unsubscribe-token.mjs'
+);
 
 const DRY_RUN = process.argv.includes('--dry-run');
 const SEND_ALL = process.argv.includes('--all');
@@ -73,7 +76,8 @@ const RESEND_API_KEY = process.env.RESEND_API_KEY;
 const EMAIL_FROM = process.env.EMAIL_FROM;
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://duckblog.dev';
 const SITE_TITLE = 'Duck Blog';
-const UNSUBSCRIBE_URL = `${SITE_URL}/unsubscribe`;
+// 수신거부 링크는 수신자별 서명 토큰을 담는다 (이메일만으로는 해지 불가)
+const UNSUBSCRIBE_SECRET = unsubscribeSecretFromEnv();
 
 if (!BUTTONDOWN_API_KEY) {
   console.error('오류: BUTTONDOWN_API_KEY가 .env.local에 없습니다.');
@@ -266,7 +270,7 @@ for (const entry of plan) {
     })),
     siteUrl: SITE_URL,
     siteTitle: SITE_TITLE,
-    unsubscribeUrl: UNSUBSCRIBE_URL,
+    unsubscribeUrl: buildUnsubscribeUrl(SITE_URL, entry.email, UNSUBSCRIBE_SECRET),
     intro: INTRO,
   });
 

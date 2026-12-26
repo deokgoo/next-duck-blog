@@ -2,6 +2,7 @@ import 'server-only'
 
 import { Resend } from 'resend'
 import { renderWelcomeEmail } from './email-templates.mjs'
+import { buildUnsubscribeUrl, unsubscribeSecretFromEnv } from './unsubscribe-token.mjs'
 import siteMetadata from '@/data/siteMetadata'
 
 // Environment variables
@@ -169,20 +170,25 @@ export async function sendWelcomeEmail(toEmail: string): Promise<void> {
     return
   }
 
+  const secret = unsubscribeSecretFromEnv()
   const { subject, html } = renderWelcomeEmail({
     siteUrl: SITE_URL,
     siteTitle: siteMetadata.title,
     description: siteMetadata.description,
     contactEmail: siteMetadata.email,
+    unsubscribeUrl: secret ? buildUnsubscribeUrl(SITE_URL, toEmail, secret) : undefined,
   })
 
   try {
-    await resend.emails.send({
+    const { error } = await resend.emails.send({
       from: EMAIL_FROM,
       to: toEmail,
       subject,
       html,
     })
+    if (error) {
+      console.error('[email] Failed to send welcome email:', error)
+    }
   } catch (error) {
     console.error('[email] Failed to send welcome email:', error)
   }

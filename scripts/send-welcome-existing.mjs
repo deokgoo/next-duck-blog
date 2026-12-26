@@ -29,6 +29,9 @@ const { config: dotenvConfig } = require('dotenv');
 dotenvConfig({ path: path.join(__dirname, '../.env.local') });
 
 const { renderWelcomeEmail } = await import('../lib/email-templates.mjs');
+const { buildUnsubscribeUrl, unsubscribeSecretFromEnv } = await import(
+  '../lib/unsubscribe-token.mjs'
+);
 
 const DRY_RUN = process.argv.includes('--dry-run');
 
@@ -84,13 +87,21 @@ async function sendWelcome(toEmail, subject, html) {
 }
 
 // ── 실행 ─────────────────────────────────────────────────────────────────────
-const { subject, html } = renderWelcomeEmail({
-  siteUrl: SITE_URL,
-  siteTitle: 'Duck Blog',
-  description:
-    '대규모 웹 시스템 아키텍처, 로컬 AI 최적화, 그리고 실전 엔지니어링 경험을 기록하는 시니어 프로덕트 엔지니어의 테크 블로그입니다.',
-  contactEmail: 'kkddgg1001@gmail.com',
-});
+// 수신거부 링크가 수신자별 서명 토큰을 담으므로 렌더링도 구독자별로 한다
+const UNSUBSCRIBE_SECRET = unsubscribeSecretFromEnv();
+function renderFor(email) {
+  return renderWelcomeEmail({
+    siteUrl: SITE_URL,
+    siteTitle: 'Duck Blog',
+    description:
+      '대규모 웹 시스템 아키텍처, 로컬 AI 최적화, 그리고 실전 엔지니어링 경험을 기록하는 시니어 프로덕트 엔지니어의 테크 블로그입니다.',
+    contactEmail: 'kkddgg1001@gmail.com',
+    unsubscribeUrl: UNSUBSCRIBE_SECRET
+      ? buildUnsubscribeUrl(SITE_URL, email, UNSUBSCRIBE_SECRET)
+      : undefined,
+  });
+}
+const { subject } = renderFor('preview@example.com');
 
 const subscribers = await fetchActiveSubscribers();
 console.log(`활성 구독자 ${subscribers.length}명 조회 완료.`);
@@ -109,7 +120,8 @@ let sent = 0;
 let failed = 0;
 for (const s of subscribers) {
   try {
-    const result = await sendWelcome(s.email_address, subject, html);
+    const { subject: mailSubject, html } = renderFor(s.email_address);
+    const result = await sendWelcome(s.email_address, mailSubject, html);
     console.log(`발송 완료: ${s.email_address} (id: ${result.id})`);
     sent += 1;
   } catch (error) {
