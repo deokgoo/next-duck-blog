@@ -1,0 +1,110 @@
+{
+  "root": "page",
+  "lang": "en",
+  "title": "Duck Blog · Concept A — D + beak",
+  "elements": {
+    "page": {
+      "type": "Stack",
+      "props": { "gap": 16 },
+      "children": ["title", "subtitle", "concepts", "mockupTitle", "mockups", "note"]
+    },
+    "title": {
+      "type": "Text",
+      "props": { "content": "Concept A · D + beak", "variant": "h1" }
+    },
+    "subtitle": {
+      "type": "Text",
+      "props": { "content": "Keep the existing \"D\" letterform and add a single amber (#F5A623) beak detail. Check light/dark, then 130 → 64 → 32 → 16px.", "variant": "muted" }
+    },
+    "concepts": {
+      "type": "Stack",
+      "props": { "direction": "horizontal", "wrap": true, "gap": 13 },
+      "children": ["cardA1", "cardA2", "cardA3"]
+    },
+    "cardA1": {
+      "type": "Card",
+      "props": { "title": "A1 · Protruding beak" },
+      "children": ["stackA1"]
+    },
+    "stackA1": {
+      "type": "Stack",
+      "props": { "gap": 10 },
+      "children": ["badgeA1", "descA1", "embedA1"]
+    },
+    "badgeA1": {
+      "type": "Badge",
+      "props": { "label": "Recommended", "tone": "warning" }
+    },
+    "descA1": {
+      "type": "Text",
+      "props": { "content": "A single amber shape on the right edge. Reads as a \"D\" at first glance and registers as a \"duck\" a beat later. The most stable at 32px.", "variant": "muted" }
+    },
+    "embedA1": {
+      "type": "HtmlEmbed",
+      "props": {
+        "title": "Concept A1 renders — light/dark and 64/32/16px",
+        "html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif}.renders{display:flex}.render{flex:1;display:flex;align-items:center;justify-content:center;padding:18px 6px}.render.light{background:#fbfbfa;color:#16181d}.render.dark{background:#17181c;color:#f2f2ef}.sizes{display:flex;gap:20px;align-items:flex-end;padding:12px 15px 13px;background:#fbfbfa;color:#16181d}.size-item{text-align:center}.size-label{font-size:10px;color:#9ca3af;margin-top:5px}svg{display:block}</style></head><body><div class=\"renders\"><div class=\"render light\"><svg width=\"120\" height=\"120\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A1\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/></svg></div><div class=\"render dark\"><svg width=\"120\" height=\"120\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A1\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/></svg></div></div><div class=\"sizes\"><div class=\"size-item\"><svg width=\"64\" height=\"64\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A1\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/></svg><div class=\"size-label\">64</div></div><div class=\"size-item\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A1\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/></svg><div class=\"size-label\">32 · header</div></div><div class=\"size-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A1\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/></svg><div class=\"size-label\">16 · favicon</div></div></div></body></html>"
+      }
+    },
+    "cardA2": {
+      "type": "Card",
+      "props": { "title": "A2 · Notch + seated beak" },
+      "children": ["stackA2"]
+    },
+    "stackA2": {
+      "type": "Stack",
+      "props": { "gap": 10 },
+      "children": ["descA2", "embedA2"]
+    },
+    "descA2": {
+      "type": "Text",
+      "props": { "content": "An amber beak seated in a negative-space bite taken out of the right edge. The most experimental — the notch can mush at small sizes.", "variant": "muted" }
+    },
+    "embedA2": {
+      "type": "HtmlEmbed",
+      "props": {
+        "title": "Concept A2 renders — light/dark and 64/32/16px",
+        "html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif}.renders{display:flex}.render{flex:1;display:flex;align-items:center;justify-content:center;padding:18px 6px}.render.light{background:#fbfbfa;color:#16181d}.render.dark{background:#17181c;color:#f2f2ef}.sizes{display:flex;gap:20px;align-items:flex-end;padding:12px 15px 13px;background:#fbfbfa;color:#16181d}.size-item{text-align:center}.size-label{font-size:10px;color:#9ca3af;margin-top:5px}svg{display:block}</style></head><body><div class=\"renders\"><div class=\"render light\"><svg width=\"120\" height=\"120\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A2\"><defs><mask id=\"m2L\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><path fill-rule=\"evenodd\" fill=\"#fff\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><path fill=\"#000\" d=\"M70 38 L94 50 L70 62 Z\"/></mask></defs><rect width=\"100\" height=\"100\" fill=\"currentColor\" mask=\"url(#m2L)\"/><path d=\"M74 43 L88 50 L74 57 Z\" fill=\"#F5A623\"/></svg></div><div class=\"render dark\"><svg width=\"120\" height=\"120\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A2\"><defs><mask id=\"m2D\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><path fill-rule=\"evenodd\" fill=\"#fff\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><path fill=\"#000\" d=\"M70 38 L94 50 L70 62 Z\"/></mask></defs><rect width=\"100\" height=\"100\" fill=\"currentColor\" mask=\"url(#m2D)\"/><path d=\"M74 43 L88 50 L74 57 Z\" fill=\"#F5A623\"/></svg></div></div><div class=\"sizes\"><div class=\"size-item\"><svg width=\"64\" height=\"64\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A2\"><defs><mask id=\"m264\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><path fill-rule=\"evenodd\" fill=\"#fff\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><path fill=\"#000\" d=\"M70 38 L94 50 L70 62 Z\"/></mask></defs><rect width=\"100\" height=\"100\" fill=\"currentColor\" mask=\"url(#m264)\"/><path d=\"M74 43 L88 50 L74 57 Z\" fill=\"#F5A623\"/></svg><div class=\"size-label\">64</div></div><div class=\"size-item\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A2\"><defs><mask id=\"m232\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><path fill-rule=\"evenodd\" fill=\"#fff\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><path fill=\"#000\" d=\"M70 38 L94 50 L70 62 Z\"/></mask></defs><rect width=\"100\" height=\"100\" fill=\"currentColor\" mask=\"url(#m232)\"/><path d=\"M74 43 L88 50 L74 57 Z\" fill=\"#F5A623\"/></svg><div class=\"size-label\">32 · header</div></div><div class=\"size-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A2\"><defs><mask id=\"m216\" maskUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"100\" height=\"100\"><path fill-rule=\"evenodd\" fill=\"#fff\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><path fill=\"#000\" d=\"M70 38 L94 50 L70 62 Z\"/></mask></defs><rect width=\"100\" height=\"100\" fill=\"currentColor\" mask=\"url(#m216)\"/><path d=\"M74 43 L88 50 L74 57 Z\" fill=\"#F5A623\"/></svg><div class=\"size-label\">16 · favicon</div></div></div></body></html>"
+      }
+    },
+    "cardA3": {
+      "type": "Card",
+      "props": { "title": "A3 · Beak + Eye" },
+      "children": ["stackA3"]
+    },
+    "stackA3": {
+      "type": "Stack",
+      "props": { "gap": 10 },
+      "children": ["descA3", "embedA3"]
+    },
+    "descA3": {
+      "type": "Text",
+      "props": { "content": "Adds the beak plus a single eye dot above the bowl. The fastest \"duck\" read, but two details make it heavier than A1.", "variant": "muted" }
+    },
+    "embedA3": {
+      "type": "HtmlEmbed",
+      "props": {
+        "title": "Concept A3 renders — light/dark and 64/32/16px",
+        "html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif}.renders{display:flex}.render{flex:1;display:flex;align-items:center;justify-content:center;padding:18px 6px}.render.light{background:#fbfbfa;color:#16181d}.render.dark{background:#17181c;color:#f2f2ef}.sizes{display:flex;gap:20px;align-items:flex-end;padding:12px 15px 13px;background:#fbfbfa;color:#16181d}.size-item{text-align:center}.size-label{font-size:10px;color:#9ca3af;margin-top:5px}svg{display:block}</style></head><body><div class=\"renders\"><div class=\"render light\"><svg width=\"120\" height=\"120\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A3\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><circle cx=\"62\" cy=\"33\" r=\"5\" fill=\"#F5A623\"/></svg></div><div class=\"render dark\"><svg width=\"120\" height=\"120\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A3\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><circle cx=\"62\" cy=\"33\" r=\"5\" fill=\"#F5A623\"/></svg></div></div><div class=\"sizes\"><div class=\"size-item\"><svg width=\"64\" height=\"64\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A3\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><circle cx=\"62\" cy=\"33\" r=\"5\" fill=\"#F5A623\"/></svg><div class=\"size-label\">64</div></div><div class=\"size-item\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A3\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><circle cx=\"62\" cy=\"33\" r=\"5\" fill=\"#F5A623\"/></svg><div class=\"size-label\">32 · header</div></div><div class=\"size-item\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo concept A3\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/><circle cx=\"62\" cy=\"33\" r=\"5\" fill=\"#F5A623\"/></svg><div class=\"size-label\">16 · favicon</div></div></div></body></html>"
+      }
+    },
+    "mockupTitle": {
+      "type": "Text",
+      "props": { "content": "Header mockup · 32px + \"Duck Blog\"", "variant": "h2" }
+    },
+    "mockups": {
+      "type": "HtmlEmbed",
+      "props": {
+        "title": "Header mockup — light and dark",
+        "html": "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>*{box-sizing:border-box;margin:0;padding:0}body{font-family:-apple-system,BlinkMacSystemFont,\"Segoe UI\",Roboto,sans-serif}.mock{border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;margin-bottom:9px}.mock:last-child{margin-bottom:0}.mock-bar{display:flex;align-items:center;gap:10px;padding:9px 13px}.mock-bar.light{background:#fff;color:#16181d}.mock-bar.dark{background:#17181c;color:#f2f2ef}.mock-title{font-size:21px;font-weight:600;letter-spacing:-.02em}.mock-tag{font-size:10px;color:#9ca3af;padding:5px 13px 7px;background:#fbfbfa}@media (prefers-color-scheme:dark){.mock{border-color:#374151}}</style></head><body><div class=\"mock\"><div class=\"mock-bar light\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/></svg><span class=\"mock-title\">Duck Blog</span></div><div class=\"mock-tag\">A1 · light</div></div><div class=\"mock\"><div class=\"mock-bar dark\"><svg width=\"32\" height=\"32\" viewBox=\"0 0 100 100\" role=\"img\" aria-label=\"Duck Blog logo\"><path d=\"M72 40 L90 50 L72 60 Z\" fill=\"#F5A623\"/><path fill-rule=\"evenodd\" fill=\"currentColor\" d=\"M10 12 H40 A38 38 0 0 1 40 88 H10 Z M26 28 H38 A22 22 0 0 1 38 72 H26 Z\"/></svg><span class=\"mock-title\">Duck Blog</span></div><div class=\"mock-tag\">A1 · dark</div></div></body></html>"
+      }
+    },
+    "note": {
+      "type": "Alert",
+      "props": {
+        "tone": "warning",
+        "message": "Pick one (A1/A2/A3 — mixing is fine too). Once you choose, I'll finish it as light/dark/favicon assets (SVG+PNG), drop them into data/, and swap Header and siteMetadata. The beak color stays amber; I can also make a monochrome (black-beak) version for comparison if you want."
+      }
+    }
+  }
+}

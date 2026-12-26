@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { sendWelcomeEmail } from '@/lib/email';
 
 export async function POST(req: NextRequest) {
   try {
@@ -27,7 +28,24 @@ export async function POST(req: NextRequest) {
     });
 
     if (response.ok) {
-      return NextResponse.json({ message: 'Successfully subscribed!' });
+      const subscriber = await response.json().catch(() => null);
+
+      // 웰컴 이메일은 구독이 확정된 경우(type=regular)에만 보낸다.
+      // 이중 opt-in이 켜져 있으면 신규 구독자는 unactivated 상태로 생성되고
+      // 확인 메일의 링크를 눌러야 확정되므로, 그 전에 "구독 완료" 메일을
+      // 보내면 미확인 주소(남의 이메일 포함)로 메일이 나간다.
+      const confirmed = subscriber?.type === 'regular';
+      if (confirmed) {
+        // 발송 실패해도 구독 응답에는 영향 없음 (sendWelcomeEmail 내부에서 처리)
+        await sendWelcomeEmail(email);
+      }
+
+      return NextResponse.json({
+        message: confirmed
+          ? 'Successfully subscribed!'
+          : 'Almost there! Please check your email to confirm your subscription.',
+        pendingConfirmation: !confirmed,
+      });
     } else {
       const errorData = await response.json();
       console.error('Buttondown API error:', errorData);

@@ -4,11 +4,11 @@
  * Firestore `artifacts` 컬렉션 CRUD — OpenCode artifact 스킬이 사용한다.
  *
  * 사용법:
- *   node scripts/artifact.mjs create --file <html파일> --title "제목" [--slug <slug>] [--visibility public|private] [--description "설명"] [--summary "한줄요약"]
+ *   node scripts/artifact.mjs create --file <html파일> --title "제목" [--slug <slug>] [--visibility public|private] [--description "설명"] [--summary "한줄요약"] [--ttl-hours <시간|null>]
  *   node scripts/artifact.mjs create --kind spec --spec <json파일> --title "제목" [--summary "한줄요약"] [--rendered-html <html파일> --renderer-version <버전>] [...]
  *   node scripts/artifact.mjs list
  *   node scripts/artifact.mjs get --slug <slug>            # html/spec 포함 JSON 출력
- *   node scripts/artifact.mjs update --slug <slug> [--file <html파일>] [--spec <json파일>] [--rendered-html <html파일> --renderer-version <버전>] [--title "제목"] [--summary "한줄요약"] [--description "설명"] [--visibility public|private]
+ *   node scripts/artifact.mjs update --slug <slug> [--file <html파일>] [--spec <json파일>] [--rendered-html <html파일> --renderer-version <버전>] [--title "제목"] [--summary "한줄요약"] [--description "설명"] [--visibility public|private] [--ttl-hours <시간|null>]
  *   node scripts/artifact.mjs delete --slug <slug>
  *
  * 출력: JSON (stdin이 아닌 stdout). create는 { id, url } 반환.
@@ -68,6 +68,24 @@ function readOptFile(value, flag) {
   if (value === true) throw new Error(`${flag} requires a file path`);
   return fs.readFileSync(value, 'utf8');
 }
+
+/**
+ * --ttl-hours 파싱 — 백엔드 lib/artifacts.ts computeTtlUpdate와 동일 semantics:
+ * 미지정 = 변경 없음(undefined), "null" = 무한 전환(null), 양의 유한수 = N시간 후 만료.
+ * 스킬 계약: 백엔드가 TTL을 지원하므로 무효 인자를 조용히 무시하지 않고 오류를 낸다.
+ */
+function parseTtlHours(value) {
+  if (value === undefined || value === null || value === false) return undefined;
+  if (value === true) throw new Error('--ttl-hours requires a value (positive hours or "null")');
+  if (value === 'null') return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n <= 0) {
+    throw new Error(`--ttl-hours must be a positive number or "null", got: ${value}`);
+  }
+  return n;
+}
+
+const HOUR_MS = 3_600_000;
 
 function parseArgs(argv) {
   const args = { _: [] };
@@ -141,6 +159,10 @@ async function main() {
         createdAt: now,
         updatedAt: now,
       };
+      const ttlHours = parseTtlHours(args['ttl-hours']);
+      if (ttlHours !== undefined) {
+        data.expiresAt = ttlHours === null ? null : now + ttlHours * HOUR_MS;
+      }
       if (renderedRaw) {
         data.renderedHtml = renderedRaw;
         data.specHash = specHash(specRaw);
@@ -155,6 +177,7 @@ async function main() {
     const html = fs.readFileSync(args.file, 'utf8');
     const slug = await uniqueSlug(args.slug);
     const now = Date.now();
+    const ttlHours = parseTtlHours(args['ttl-hours']);
     await db.collection(COLLECTION).doc(slug).set({
       title: args.title,
       kind: 'html',
@@ -164,6 +187,9 @@ async function main() {
       visibility: args.visibility === 'public' ? 'public' : 'private',
       createdAt: now,
       updatedAt: now,
+      ...(ttlHours !== undefined
+        ? { expiresAt: ttlHours === null ? null : now + ttlHours * HOUR_MS }
+        : {}),
     });
     out({ id: slug, kind, url: `https://duckblog.dev/artifact/${slug}` });
     return;
@@ -205,6 +231,10 @@ async function main() {
     const doc = await ref.get();
     if (!doc.exists) throw new Error(`not found: ${args.slug}`);
     const updates = { updatedAt: Date.now() };
+    const ttlHours = parseTtlHours(args['ttl-hours']);
+    if (ttlHours !== undefined) {
+      updates.expiresAt = ttlHours === null ? null : Date.now() + ttlHours * HOUR_MS;
+    }
     if (args.file) updates.html = fs.readFileSync(args.file, 'utf8');
     const newSpec = args.spec ? fs.readFileSync(args.spec, 'utf8') : undefined;
     if (newSpec) JSON.parse(newSpec); // 유효한 JSON인지 검증
