@@ -9,6 +9,7 @@ interface NewsletterTexts {
   placeholder: string
   button: string
   success: string
+  pending: string
   error: string
   benefits: string[]
 }
@@ -20,6 +21,7 @@ const texts = {
     placeholder: "이메일 주소를 입력해주세요",
     button: "구독하기",
     success: "구독 완료! 곧 첫 번째 이메일을 받아보실 수 있어요",
+    pending: "확인 메일을 보냈어요. 메일함에서 구독 확인 링크를 눌러주세요",
     error: "구독 처리 중 문제가 발생했어요. 다시 시도해주세요.",
     benefits: [
       "#실무 개발 경험담",
@@ -34,6 +36,7 @@ const texts = {
     placeholder: "Enter your email address",
     button: "Subscribe",
     success: "Successfully subscribed! You'll receive your first email soon",
+    pending: "We sent a confirmation email. Please click the link in your inbox to confirm",
     error: "Something went wrong. Please try again.",
     benefits: [
       "#Dev Experience",
@@ -89,7 +92,7 @@ export default function KoreanNewsletterForm({
 
       if (response.ok) {
         setStatus('success')
-        setMessage(t.success)
+        setMessage(data.pendingConfirmation ? t.pending : t.success)
         setEmail('')
       } else {
         setStatus('error')

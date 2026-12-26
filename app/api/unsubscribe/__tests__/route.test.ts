@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { NextRequest } from 'next/server';
-// @ts-expect-error -- .mjs 모듈은 타입 선언이 없다
 import { createUnsubscribeToken } from '@/lib/unsubscribe-token.mjs';
 import { POST } from '../route';
 

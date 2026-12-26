@@ -14,9 +14,10 @@ version: 1.0.0
 |---|---|
 | `lib/email-templates.mjs` | 이메일 템플릿 (순수 함수). `renderWelcomeEmail()` 웰컴, `renderBroadcastEmail()` 새 글 알림 |
 | `lib/email.ts` | `sendWelcomeEmail(toEmail)`, `sendAdminNotification()`, `sendReplyNotification()` — Resend 클라이언트 래핑, 실패해도 throw 하지 않음(non-blocking) |
-| `app/api/newsletter/route.ts` | 구독 API. Buttondown 등록 성공 후 `sendWelcomeEmail(email)` 호출 |
-| `app/api/unsubscribe/route.ts` | 수신거부 API. 이메일로 Buttondown 구독자 조회 후 삭제(해지) |
-| `app/(ko)/(site)/unsubscribe/page.tsx` | 수신거부 페이지(`/unsubscribe`). 이메일 입력 폼 |
+| `app/api/newsletter/route.ts` | 구독 API. Buttondown 등록 후 구독 확정(`type=regular`)인 경우에만 `sendWelcomeEmail(email)` 호출 |
+| `app/api/unsubscribe/route.ts` | 수신거부 API. 서명 토큰 검증 후 Buttondown 구독자 조회·삭제(해지) |
+| `lib/unsubscribe-token.mjs` | 수신거부 링크 서명 토큰(HMAC) 생성·검증. app과 스크립트가 공유 |
+| `app/(ko)/(site)/unsubscribe/page.tsx` | 수신거부 페이지(`/unsubscribe`). 메일 링크의 `?email=&token=`으로 접속해야 해지 가능 |
 | `scripts/send-welcome-existing.mjs` | 기존 활성 구독자(type=regular) 웰컴 메일 일회성 발송. `--dry-run` 지원 |
 | `scripts/send-broadcast.mjs` | 새 글 알림 브로드캐스트. `--dry-run` / `--all` / `--limit N` 지원 |
 
@@ -24,7 +25,8 @@ version: 1.0.0
 
 - `RESEND_API_KEY` — Resend API 키
 - `EMAIL_FROM` — 발신 주소. 현재 `Duck Blog <news@duckblog.dev>`
-- `BUTTONDOWN_API_KEY` — 구독자 목록 조회용 (발송에는 불필요)
+- `BUTTONDOWN_API_KEY` — 구독자 목록 조회용 (발송에는 불필요). 수신거부 토큰 서명 secret으로도 쓰임
+- `UNSUBSCRIBE_SECRET` — (선택) 수신거부 토큰 전용 secret. 설정하면 Vercel과 `.env.local` 양쪽에 같은 값을 넣어야 하고, 교체 시 기존 메일의 수신거부 링크가 무효가 됨
 - `NEXT_PUBLIC_SITE_URL` — `https://duckblog.dev`
 
 ## 도메인 인증 상태
@@ -95,10 +97,10 @@ node scripts/send-broadcast.mjs --all --limit 3
 
 ## 수신거부
 
-- 페이지: `/unsubscribe` (이메일 입력 폼) → `POST /api/unsubscribe`
-- API: Buttondown `GET /subscribers/{email}`로 조회 후 `DELETE /subscribers/{id}`로 해지.
-- 이메일 존재 여부를 노출하지 않도록 항상 동일한 성공 응답 반환.
-- 브로드캐스트 메일 하단에 자동 포함됨.
+- 페이지: `/unsubscribe?email=...&token=...` (메일 하단 링크 전용) → `POST /api/unsubscribe`
+- 토큰: 이메일 주소에 대한 HMAC 서명(`lib/unsubscribe-token.mjs`). 이메일만으로는 해지할 수 없어 제3자가 남의 구독을 끊을 수 없다.
+- API: 토큰 검증 → Buttondown `GET /subscribers/{email}` 조회 → `DELETE /subscribers/{id}` 해지. 조회 404(이미 해지됨)는 성공, 그 외 Buttondown 실패는 502로 반환해 재시도를 유도한다.
+- 웰컴·브로드캐스트 메일 하단에 수신자별 토큰 링크가 자동 포함됨.
 
 ## 발송 확인
 
@@ -113,5 +115,5 @@ curl -s https://api.resend.com/emails/<email_id> -H "Authorization: Bearer $RESE
 1. **실제 발송 전 반드시 `--dry-run` 또는 대상자 목록 확인**을 먼저 한다.
 2. Buttondown `type=regular` 필터는 **미확인(unactivated) 구독자를 제외**한다. 개인적으로 보내야 하는 대상이 목록에 없으면 `GET https://api.buttondown.email/v1/subscribers`로 전체 목록(type 무관)을 확인한다.
 3. 네이버/다음 수신자는 도메인 인증(DKIM/SPF)이 없으면 스팸 처리될 수 있다 — 현재는 인증 완료되어 문제없음.
-4. Buttondown 이중 opt-in이 켜져 있어 신규 구독 시 Buttondown 확인 메일과 Resend 웰컴 메일이 이중으로 갈 수 있다. 필요 시 Buttondown 대시보드에서 opt-in 설정 확인.
+4. Buttondown 이중 opt-in이 켜져 있으면 신규 구독자는 `unactivated`로 생성되고, 구독 API는 웰컴 메일을 보내지 않는다(미확인 주소 발송 방지). 이 상태에서는 확인을 마쳐도 웰컴 메일이 가지 않으므로, 웰컴 메일을 쓰려면 Buttondown 대시보드에서 opt-in을 끄거나 확인 완료 webhook을 붙여야 한다.
 5. 메일 본문은 한국어 단일 언어로 작성한다 (한자·중국어 혼용 금지).
