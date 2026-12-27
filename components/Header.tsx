@@ -16,22 +16,22 @@ const Header = async () => {
     typeof authorData?.siteLogo === 'string' ? authorData.siteLogo : null;
 
   return (
-    <header className="flex items-center justify-between py-xxxl">
+    <header className="flex items-center justify-between py-6 sm:py-xxxl">
       <div>
         <Link href="/" aria-label={typeof headerTitle === 'string' ? headerTitle : 'Blog'}>
           <div className="flex items-center justify-between">
-            <div className="mr-3">
+            <div className="mr-2.5">
               {customLogo ? (
-                <img src={customLogo} alt="Logo" className="h-8 w-auto object-contain" />
+                <img src={customLogo} alt="Logo" className="h-7 w-auto object-contain sm:h-8" />
               ) : (
-                <Logo className="h-8 w-8" aria-hidden="true" />
+                <Logo className="h-7 w-7 sm:h-8 sm:w-8" aria-hidden="true" />
               )}
             </div>
-            {typeof headerTitle === 'string' ? (
-              <div className="h-6 text-2xl font-semibold sm:block">{headerTitle}</div>
-            ) : (
-              headerTitle
-            )}
+            {/* 워드마크는 도메인 그대로. blogTitle("duck blog | 기술 블로그")은
+                문서 제목용 문자열이라 헤더에서는 쓰지 않는다. */}
+            <div className="whitespace-nowrap font-mono text-[19px] font-bold tracking-tight text-gray-900 dark:text-gray-100 sm:text-xl">
+              duckblog<span className="text-[#F5A623]">.</span>dev
+            </div>
           </div>
         </Link>
       </div>
@@ -39,8 +39,13 @@ const Header = async () => {
         <DropdownProvider>
           <NavLinks />
           <SearchButton />
-          <LanguageSwitch />
-          <ThemeSwitch />
+          {/* 모바일에서는 언어·테마 토글을 햄버거 메뉴 안으로 넣는다 (MobileNav) */}
+          <div className="hidden sm:block">
+            <LanguageSwitch />
+          </div>
+          <div className="hidden sm:block">
+            <ThemeSwitch />
+          </div>
           <MobileNav />
         </DropdownProvider>
       </div>

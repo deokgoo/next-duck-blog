@@ -46,10 +46,10 @@ const Monitor = () => (
   </svg>
 );
 
-const ThemeSwitch = () => {
+const ThemeSwitch = ({ dropdownId = 'theme' }: { dropdownId?: string }) => {
   const [mounted, setMounted] = useState(false);
   const { theme, setTheme, resolvedTheme } = useTheme();
-  const { btnRef } = useDropdown('theme', mounted);
+  const { btnRef } = useDropdown(dropdownId, mounted);
 
   // When mounted on client, now we can show the UI
   useEffect(() => setMounted(true), []);
@@ -66,7 +66,7 @@ const ThemeSwitch = () => {
     <div className="mr-5">
       <Menu as="div" className="relative inline-block text-left">
         <div>
-          <Menu.Button aria-label="Theme Switcher">
+          <Menu.Button ref={btnRef} aria-label="Theme Switcher">
             {resolvedTheme === 'dark' ? <Moon /> : <Sun />}
           </Menu.Button>
         </div>

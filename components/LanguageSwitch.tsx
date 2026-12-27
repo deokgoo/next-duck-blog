@@ -27,11 +27,11 @@ const locales = [
   { code: 'jp', label: '日本語', path: '/jp' },
 ];
 
-const LanguageSwitch = () => {
+const LanguageSwitch = ({ dropdownId = 'language' }: { dropdownId?: string }) => {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
-  const { btnRef } = useDropdown('language', mounted);
+  const { btnRef } = useDropdown(dropdownId, mounted);
 
   useEffect(() => setMounted(true), []);
 
