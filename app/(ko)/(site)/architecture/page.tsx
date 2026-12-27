@@ -199,7 +199,7 @@ export default function ArchitecturePage() {
       {/* Hero */}
       <section className="relative overflow-hidden px-8 py-20 text-center md:py-28">
         <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)] dark:opacity-40" />
-        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-3xl animate-pulse-glow sm:h-[480px] sm:w-[480px]" />
+        <div className="pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 bg-[radial-gradient(circle_at_center,rgba(10,114,239,0.14),transparent_70%)] animate-pulse-glow sm:h-[480px] sm:w-[480px]" />
         <div className="relative mx-auto max-w-3xl">
           <div className="animate-fade-in-up [animation-delay:40ms]">
             <span className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/70 px-3 py-1 font-mono text-[11px] font-medium tracking-tight text-ink-2 backdrop-blur-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-gray-300">

@@ -71,7 +71,9 @@ export default function Main({ posts, locale, description }: MainProps) {
       <section className="relative overflow-hidden py-12 text-left md:py-20">
         {/* Subtle engineering grid & glow accent */}
         <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-60 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_75%)] dark:opacity-40" />
-        <div className="pointer-events-none absolute left-0 top-0 -translate-x-1/3 -translate-y-1/3 w-[340px] h-[340px] sm:w-[480px] sm:h-[480px] rounded-full bg-accent/10 blur-3xl animate-pulse-glow" />
+        {/*solid 원+blur는 섹션 overflow-hidden 경계에서 색이 남는 채 잘려 하드 엣지가 생기므로
+           투명까지 페이드하는 radial gradient로 교체 (클립 경계에서 색이 0이라 잘림이 보이지 않음) */}
+        <div className="pointer-events-none absolute left-0 top-0 -translate-x-1/3 -translate-y-1/3 w-[340px] h-[340px] sm:w-[480px] sm:h-[480px] bg-[radial-gradient(circle_at_center,rgba(10,114,239,0.14),transparent_70%)] animate-pulse-glow" />
 
         <div className="relative max-w-3xl">
           <div className="animate-fade-in-up [animation-delay:40ms]">
