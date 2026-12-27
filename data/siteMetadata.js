@@ -11,16 +11,9 @@ const siteMetadata = {
   siteLogo: '/static/images/logo.png',
   image: '/static/images/avatar.jpg',
   socialBanner: '/static/images/main-logo-no-bg.png',
-  mastodon: 'https://mastodon.social/@mastodonuser',
   email: 'kkddgg1001@gmail.com',
   github: 'https://github.com/deokgoo',
-  x: 'https://twitter.com/x',
-  // twitter: 'https://twitter.com/Twitter',
-  facebook: 'https://facebook.com',
-  youtube: 'https://youtube.com',
   linkedin: 'https://www.linkedin.com/in/kim-deokgoo-51b583155',
-  threads: 'https://www.threads.net',
-  instagram: 'https://www.instagram.com',
   locale: 'ko-KR',
   analytics: {
     // If you want to use an analytics provider you have to add it to the
