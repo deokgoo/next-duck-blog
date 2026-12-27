@@ -17,7 +17,7 @@ export default function NavLinks() {
         <Link
           key={link.title}
           href={link.href}
-          className="hidden font-medium text-gray-900 dark:text-gray-100 sm:block"
+          className="hidden font-medium text-gray-900 dark:text-gray-100 xl:block"
         >
           {link.title}
         </Link>
