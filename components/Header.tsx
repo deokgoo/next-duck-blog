@@ -17,7 +17,7 @@ const Header = async () => {
     typeof authorData?.siteLogo === 'string' ? authorData.siteLogo : null;
 
   return (
-    <header className="flex items-center justify-between py-6 sm:py-xxxl">
+    <header className="flex items-center justify-between gap-8 py-6 sm:py-xxxl">
       <div>
         <Link href="/" aria-label={typeof headerTitle === 'string' ? headerTitle : 'Blog'}>
           <LogoLoginTrigger>
@@ -36,15 +36,16 @@ const Header = async () => {
           </LogoLoginTrigger>
         </Link>
       </div>
-      <div className="flex items-center space-x-md leading-5 sm:space-x-xl">
+      <div className="flex items-center space-x-md leading-5 xl:space-x-lg">
         <DropdownProvider>
           <NavLinks />
           <SearchButton />
-          {/* 모바일에서는 언어·테마 토글을 햄버거 메뉴 안으로 넣는다 (MobileNav) */}
-          <div className="hidden sm:block">
+          {/* xl 아래에서는 언어·테마 토글을 햄버거 메뉴 안으로 넣는다 (MobileNav).
+              컨테이너가 xl 전까지 768px라 그 아래 폭에서는 메뉴가 들어가지 않는다. */}
+          <div className="hidden xl:block">
             <LanguageSwitch />
           </div>
-          <div className="hidden sm:block">
+          <div className="hidden xl:block">
             <ThemeSwitch />
           </div>
           <MobileNav />
