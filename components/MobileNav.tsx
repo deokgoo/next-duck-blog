@@ -63,7 +63,7 @@ const MobileNav = () => {
             </svg>
           </button>
         </div>
-        <nav className="fixed mt-8 h-full">
+        <nav className="fixed mt-8 flex h-full flex-col">
           {visibleLinks.map((link) => (
             <div key={link.title} className="px-12 py-4">
               <Link
@@ -75,10 +75,12 @@ const MobileNav = () => {
               </Link>
             </div>
           ))}
-          {/* 헤더에서 뺀 언어·테마 토글 (모바일 전용 진입점) */}
-          <div className="mt-6 flex items-center px-12">
-            <LanguageSwitch dropdownId="language-mobile" />
-            <ThemeSwitch dropdownId="theme-mobile" />
+          {/* 헤더에서 뺀 언어·테마 토글 (모바일 전용 진입점).
+              아이콘은 드로어 오른쪽 아래에 두고 드랍다운은 위로 열게 한다 —
+              왼쪽에 두면 right-0 기준 w-32 패널이 화면 밖으로 잘린다. */}
+          <div className="mb-10 mt-auto flex items-center justify-end pr-3">
+            <LanguageSwitch dropdownId="language-mobile" dropUp />
+            <ThemeSwitch dropdownId="theme-mobile" dropUp />
           </div>
         </nav>
       </div>

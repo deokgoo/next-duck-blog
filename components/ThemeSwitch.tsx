@@ -46,7 +46,14 @@ const Monitor = () => (
   </svg>
 );
 
-const ThemeSwitch = ({ dropdownId = 'theme' }: { dropdownId?: string }) => {
+const ThemeSwitch = ({
+  dropdownId = 'theme',
+  dropUp = false,
+}: {
+  dropdownId?: string;
+  /** 드랍다운을 버튼 위로 연다 (모바일 드로어 하단 배치용). */
+  dropUp?: boolean;
+}) => {
   const [mounted, setMounted] = useState(false);
   const { theme, setTheme, resolvedTheme } = useTheme();
   const { btnRef } = useDropdown(dropdownId, mounted);
@@ -79,7 +86,13 @@ const ThemeSwitch = ({ dropdownId = 'theme' }: { dropdownId?: string }) => {
           leaveFrom="transform opacity-100 scale-100"
           leaveTo="transform opacity-0 scale-95"
         >
-          <Menu.Items className="absolute right-0 z-50 mt-2 w-32 origin-top-right divide-y divide-gray-100 rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-800">
+          <Menu.Items
+            className={`absolute z-50 w-32 divide-y divide-gray-100 rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-800 ${
+              dropUp
+                ? 'bottom-full right-0 mb-2 origin-bottom-right'
+                : 'right-0 mt-2 origin-top-right'
+            }`}
+          >
             <RadioGroup value={theme} onChange={setTheme}>
               <div className="p-1">
                 <RadioGroup.Option value="light">
