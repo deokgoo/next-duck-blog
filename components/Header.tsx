@@ -22,8 +22,9 @@ const Header = async () => {
         <Link href="/" aria-label={typeof headerTitle === 'string' ? headerTitle : 'Blog'}>
           <LogoLoginTrigger>
             {/* 로고 아트워크는 viewBox 여백 때문에 박스의 71%만 차지한다.
-                24px 박스 = D 높이 17px로 워드마크 대문자 높이와 무게가 맞는다. */}
-            <div className="mr-0.5">
+                24px 박스 = D 높이 17px로 워드마크 대문자 높이와 무게가 맞는다.
+                -translate-y-px: D 무게 중심이 아래라 광학적으로 1px 올린다. */}
+            <div className="mr-0.5 -translate-y-px">
               {customLogo ? (
                 <img src={customLogo} alt="Logo" className="h-6 w-auto object-contain" />
               ) : (
