@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { FieldValue } from 'firebase-admin/firestore';
 import { db } from '@/lib/firebaseAdmin';
 import { requireAdmin } from '@/lib/auth/serverAuth';
 import { revalidateOnPostUpdate } from '@/lib/revalidation';
@@ -140,6 +141,14 @@ export async function PATCH(request: NextRequest) {
           current.every((item: unknown, i: number) => item === value[i])
         : current === value;
       if (!unchanged) updates[field] = value;
+    }
+
+    // pin/unpin이 실제로 변경될 때만 pinnedAt을 함께 관리한다.
+    // pin: 등록 시각 저장(최근 pin이 위), unpin: 필드 제거.
+    if (updates.pinned === true) {
+      updates.pinnedAt = new Date().toISOString();
+    } else if (updates.pinned === false) {
+      updates.pinnedAt = FieldValue.delete();
     }
 
     if (Object.keys(updates).length === 0) {
