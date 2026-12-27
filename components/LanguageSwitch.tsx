@@ -27,7 +27,14 @@ const locales = [
   { code: 'jp', label: '日本語', path: '/jp' },
 ];
 
-const LanguageSwitch = ({ dropdownId = 'language' }: { dropdownId?: string }) => {
+const LanguageSwitch = ({
+  dropdownId = 'language',
+  dropUp = false,
+}: {
+  dropdownId?: string;
+  /** 드랍다운을 버튼 위로 연다 (모바일 드로어 하단 배치용). */
+  dropUp?: boolean;
+}) => {
   const [mounted, setMounted] = useState(false);
   const router = useRouter();
   const pathname = usePathname();
@@ -90,7 +97,13 @@ const LanguageSwitch = ({ dropdownId = 'language' }: { dropdownId?: string }) =>
           leaveFrom="transform opacity-100 scale-100"
           leaveTo="transform opacity-0 scale-95"
         >
-          <Menu.Items className="absolute right-0 z-50 mt-2 w-32 origin-top-right divide-y divide-gray-100 rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-800 dark:divide-gray-700">
+          <Menu.Items
+            className={`absolute z-50 w-32 divide-y divide-gray-100 rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none dark:bg-gray-800 dark:divide-gray-700 ${
+              dropUp
+                ? 'bottom-full right-0 mb-2 origin-bottom-right'
+                : 'right-0 mt-2 origin-top-right'
+            }`}
+          >
             <div className="p-1">
               {locales.map((l) => (
                 <Menu.Item key={l.code}>
