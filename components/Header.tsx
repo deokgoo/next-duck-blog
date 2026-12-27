@@ -1,6 +1,7 @@
 import siteMetadata from '@/data/siteMetadata';
 import Logo from '@/data/logo.svg';
 import Link from './Link';
+import LogoLoginTrigger from './LogoLoginTrigger';
 import MobileNav from './MobileNav';
 import ThemeSwitch from './ThemeSwitch';
 import LanguageSwitch from './LanguageSwitch';
@@ -19,7 +20,7 @@ const Header = async () => {
     <header className="flex items-center justify-between py-6 sm:py-xxxl">
       <div>
         <Link href="/" aria-label={typeof headerTitle === 'string' ? headerTitle : 'Blog'}>
-          <div className="flex items-center justify-between">
+          <LogoLoginTrigger>
             <div className="mr-2.5">
               {customLogo ? (
                 <img src={customLogo} alt="Logo" className="h-7 w-auto object-contain sm:h-8" />
@@ -32,7 +33,7 @@ const Header = async () => {
             <div className="whitespace-nowrap font-mono text-[19px] font-bold tracking-tight text-gray-900 dark:text-gray-100 sm:text-xl">
               duckblog<span className="text-[#F5A623]">.</span>dev
             </div>
-          </div>
+          </LogoLoginTrigger>
         </Link>
       </div>
       <div className="flex items-center space-x-md leading-5 sm:space-x-xl">
