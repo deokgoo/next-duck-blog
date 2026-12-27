@@ -35,7 +35,7 @@ export const homeStrings: Record<Locale, HomeStrings> = {
   ko: {
     overline: '프론트엔드 · 아키텍처 · 프로덕트 엔지니어',
     heroTitle: '엔지니어의',
-    heroTitleAccent: '서브루틴 (Subroutine)',
+    heroTitleAccent: '서브루틴',
     heroSubtitle:
       '대규모 웹 시스템 아키텍처, 로컬 AI 최적화, 그리고 실전 프로덕트 엔지니어링 기록.',
     ctaRead: '블로그 읽기',
@@ -89,7 +89,7 @@ export const homeStrings: Record<Locale, HomeStrings> = {
   jp: {
     overline: 'フロントエンド · アーキテクチャ · プロダクトエンジニア',
     heroTitle: 'エンジニアの',
-    heroTitleAccent: 'サブルーチン (Subroutine)',
+    heroTitleAccent: 'サブルーチン',
     heroSubtitle:
       '大規模Webシステムアーキテクチャ、ローカルAI最適化、そして実践的なプロダクトエンジニアリングの記録。',
     ctaRead: 'ブログを読む',
