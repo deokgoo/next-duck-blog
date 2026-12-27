@@ -4,6 +4,8 @@ import { useState } from 'react';
 import Link from './Link';
 import headerNavLinks from '@/data/headerNavLinks';
 import { useAuth } from '@/lib/auth/AuthContext';
+import LanguageSwitch from './LanguageSwitch';
+import ThemeSwitch from './ThemeSwitch';
 
 const MobileNav = () => {
   const [navShow, setNavShow] = useState(false);
@@ -73,6 +75,11 @@ const MobileNav = () => {
               </Link>
             </div>
           ))}
+          {/* 헤더에서 뺀 언어·테마 토글 (모바일 전용 진입점) */}
+          <div className="mt-6 flex items-center px-12">
+            <LanguageSwitch dropdownId="language-mobile" />
+            <ThemeSwitch dropdownId="theme-mobile" />
+          </div>
         </nav>
       </div>
     </>
