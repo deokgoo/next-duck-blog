@@ -67,12 +67,13 @@ export default function Main({ posts, locale, description }: MainProps) {
   return (
     <div className="bg-white text-ink dark:bg-black dark:text-gray-100">
       {/* Hero */}
-      <section className="relative overflow-hidden px-8 py-20 text-center md:py-28">
+      {/* 헤더 로고와 같은 왼쪽 축에 맞춘다 (가운데 정렬 + px-8 인셋 제거) */}
+      <section className="relative overflow-hidden py-12 text-left md:py-20">
         {/* Subtle engineering grid & glow accent */}
-        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-60 [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)] dark:opacity-40" />
-        <div className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] h-[340px] sm:w-[480px] sm:h-[480px] rounded-full bg-accent/10 blur-3xl animate-pulse-glow" />
+        <div className="pointer-events-none absolute inset-0 bg-grid-pattern opacity-60 [mask-image:radial-gradient(ellipse_at_top_left,black,transparent_75%)] dark:opacity-40" />
+        <div className="pointer-events-none absolute left-0 top-0 -translate-x-1/3 -translate-y-1/3 w-[340px] h-[340px] sm:w-[480px] sm:h-[480px] rounded-full bg-accent/10 blur-3xl animate-pulse-glow" />
 
-        <div className="relative mx-auto max-w-3xl">
+        <div className="relative max-w-3xl">
           <div className="animate-fade-in-up [animation-delay:40ms]">
             <span className="inline-flex items-center gap-2 rounded-full border border-black/[0.08] bg-white/70 px-3 py-1 font-mono text-[11px] font-medium tracking-tight text-ink-2 backdrop-blur-sm dark:border-white/15 dark:bg-white/[0.04] dark:text-gray-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -81,14 +82,16 @@ export default function Main({ posts, locale, description }: MainProps) {
           </div>
 
           <h1 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-[-0.03em] sm:text-5xl md:text-6xl animate-fade-in-up [animation-delay:120ms]">
-            {s.heroTitle} <span className="text-accent">{s.heroTitleAccent}</span>
+            {s.heroTitle}
+            <br />
+            <span className="text-accent">{s.heroTitleAccent}</span>
           </h1>
 
-          <p className="mx-auto mt-5 max-w-xl text-base text-ink-2 dark:text-gray-400 md:text-lg animate-fade-in-up [animation-delay:200ms]">
+          <p className="mt-5 max-w-xl break-keep text-base text-ink-2 dark:text-gray-400 md:text-lg animate-fade-in-up [animation-delay:200ms]">
             {description || s.heroSubtitle}
           </p>
 
-          <div className="mt-8 flex items-center justify-center gap-3 animate-fade-in-up [animation-delay:280ms]">
+          <div className="mt-8 flex items-center gap-3 animate-fade-in-up [animation-delay:280ms]">
             <Link
               href={`${localePrefix}/blog`}
               className="group inline-flex items-center gap-1.5 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-all hover:bg-ink/90 hover:shadow-sm dark:bg-white dark:text-black dark:hover:bg-white/90"
@@ -99,7 +102,7 @@ export default function Main({ posts, locale, description }: MainProps) {
           </div>
 
           {/* 신뢰 한 줄 (pill) */}
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-2 animate-fade-in-up [animation-delay:340ms]">
+          <div className="mt-6 flex flex-wrap items-center gap-2 animate-fade-in-up [animation-delay:340ms]">
             {s.trustPills.map((pill) => (
               <span
                 key={pill}

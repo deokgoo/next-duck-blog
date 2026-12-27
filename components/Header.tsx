@@ -20,7 +20,7 @@ const Header = async () => {
       <div>
         <Link href="/" aria-label={typeof headerTitle === 'string' ? headerTitle : 'Blog'}>
           <div className="flex items-center justify-between">
-            <div className="mr-2.5">
+            <div className="mr-1.5">
               {customLogo ? (
                 <img src={customLogo} alt="Logo" className="h-7 w-auto object-contain sm:h-8" />
               ) : (
