@@ -85,8 +85,6 @@ module.exports = withBundleAnalyzer({
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       { protocol: 'https', hostname: 'picsum.photos' },
-      { protocol: 'https', hostname: 'media.giphy.com' },
-      { protocol: 'https', hostname: 'i.giphy.com' },
       { protocol: 'https', hostname: 'storage.googleapis.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
     ],
