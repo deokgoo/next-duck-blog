@@ -33,9 +33,10 @@ describe('Existing Settings Preservation', () => {
     });
   });
 
-  describe('colors.primary equals colors.emerald (Requirement 8.3)', () => {
-    it('colors.primary is the emerald color object', () => {
-      expect(themeExtend.colors.primary).toEqual(colors.emerald);
+  describe('colors.primary is the Vercel blue palette (Requirement 8.3)', () => {
+    it('colors.primary.500 is #0a72ef, not emerald', () => {
+      expect(themeExtend.colors.primary[500]).toBe('#0a72ef');
+      expect(themeExtend.colors.primary).not.toEqual(colors.emerald);
     });
   });
 
